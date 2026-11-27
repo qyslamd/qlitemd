@@ -1355,7 +1355,6 @@ void MdViewerWindow::initUi() {
   // 标签 38px 高，顶部留 4px；标题栏整体高度见下面的 setFixedHeight
   leading_layout->setContentsMargins(0, 4, 0, 0);
   leading_layout->setSpacing(2);
-  leading_layout->addWidget(menu_button_);
   tab_bar_ = new DocumentTabBar(title_leading_widget_);
   tab_bar_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
   leading_layout->addWidget(tab_bar_);
@@ -1364,9 +1363,12 @@ void MdViewerWindow::initUi() {
   title_drag->setObjectName(QStringLiteral("titleDragArea"));
   title_drag->setMinimumWidth(96);
   leading_layout->addWidget(title_drag, 1);
+  // 菜单放在标签/拖动区右侧，紧邻主题按钮，全局动作集中在右侧
+  leading_layout->addWidget(menu_button_);
   title_bar_->setLeadingWidget(title_leading_widget_);
-  // 标题由标签显示，标题栏不再单独占一行文字；把剩余宽度让给标签条
+  // 标题由标签显示；标题栏左侧应用图标也隐藏，任务栏图标保留
   title_bar_->setTitleVisible(false);
+  title_bar_->setIconVisible(false);
   if (auto* title_layout = qobject_cast<QHBoxLayout*>(title_bar_->layout())) {
     title_layout->setStretchFactor(title_leading_widget_, 1);
   }

@@ -1,0 +1,43 @@
+diff --git a/frameless/fluenttitlebar.cpp b/frameless/fluenttitlebar.cpp
+index 5290f3c..c99d0d2 100644
+--- a/frameless/fluenttitlebar.cpp
++++ b/frameless/fluenttitlebar.cpp
+@@ -387,6 +387,16 @@ void FluentTitleBar::setTitleVisible(bool visible) {
+   m_titleLabel->setVisible(visible);
+ }
+ 
++void FluentTitleBar::setIconVisible(bool visible) {
++  if (m_iconVisible == visible) {
++    return;
++  }
++  m_iconVisible = visible;
++  m_iconLabel->setVisible(visible);
++}
++
++bool FluentTitleBar::isIconVisible() const { return m_iconVisible; }
++
+ void FluentTitleBar::setThemeDark(bool dark) {
+   if (m_themeDark == dark) {
+     return;
+diff --git a/frameless/fluenttitlebar.h b/frameless/fluenttitlebar.h
+index 28ed134..9b827ea 100644
+--- a/frameless/fluenttitlebar.h
++++ b/frameless/fluenttitlebar.h
+@@ -60,6 +60,9 @@ public:
+     void setLeadingWidget(QWidget *widget);
+     void setTrailingWidget(QWidget *widget);
+     void setTitleVisible(bool visible);
++    // 只隐藏标题栏左侧的应用图标；不改变窗口/任务栏应用图标
++    void setIconVisible(bool visible);
++    bool isIconVisible() const;
+ 
+     void setThemeDark(bool dark);
+     void setPinned(bool pinned);
+@@ -90,6 +93,7 @@ private:
+     QToolButton *m_themeButton{nullptr};
+     QToolButton *m_pinButton{nullptr};
+     QToolButton *m_minButton{nullptr};
++    bool m_iconVisible{true};
+     bool m_themeDark{false};
+     bool m_pinned{false};
+     QToolButton *m_maxButton{nullptr};

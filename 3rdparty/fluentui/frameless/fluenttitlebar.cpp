@@ -387,6 +387,16 @@ void FluentTitleBar::setTitleVisible(bool visible) {
   m_titleLabel->setVisible(visible);
 }
 
+void FluentTitleBar::setIconVisible(bool visible) {
+  if (m_iconVisible == visible) {
+    return;
+  }
+  m_iconVisible = visible;
+  m_iconLabel->setVisible(visible);
+}
+
+bool FluentTitleBar::isIconVisible() const { return m_iconVisible; }
+
 void FluentTitleBar::setThemeDark(bool dark) {
   if (m_themeDark == dark) {
     return;

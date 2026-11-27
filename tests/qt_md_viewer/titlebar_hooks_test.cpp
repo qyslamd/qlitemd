@@ -38,6 +38,16 @@ TEST(TitleBarHooksTest, InsertsLeadingAndTrailingWidgets) {
   EXPECT_LT(layout->indexOf(trailing), layout->indexOf(bar.searchLineEdit()));
 }
 
+TEST(TitleBarHooksTest, IconCanBeHidden) {
+  QMainWindow window;
+  FluentTitleBar bar(&window);
+  EXPECT_TRUE(bar.isIconVisible());
+  bar.setIconVisible(false);
+  EXPECT_FALSE(bar.isIconVisible());
+  bar.setIconVisible(true);
+  EXPECT_TRUE(bar.isIconVisible());
+}
+
 TEST(TitleBarHooksTest, TitleCanBeHidden) {
   QMainWindow window;
   FluentTitleBar bar(&window);

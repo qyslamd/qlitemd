@@ -60,6 +60,9 @@ public:
     void setLeadingWidget(QWidget *widget);
     void setTrailingWidget(QWidget *widget);
     void setTitleVisible(bool visible);
+    // 只隐藏标题栏左侧的应用图标；不改变窗口/任务栏应用图标
+    void setIconVisible(bool visible);
+    bool isIconVisible() const;
 
     void setThemeDark(bool dark);
     void setPinned(bool pinned);
@@ -90,6 +93,7 @@ private:
     QToolButton *m_themeButton{nullptr};
     QToolButton *m_pinButton{nullptr};
     QToolButton *m_minButton{nullptr};
+    bool m_iconVisible{true};
     bool m_themeDark{false};
     bool m_pinned{false};
     QToolButton *m_maxButton{nullptr};
