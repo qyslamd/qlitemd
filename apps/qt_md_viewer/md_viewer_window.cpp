@@ -250,9 +250,6 @@ MdViewerWindow::MdViewerWindow(MdViewerSettings* settings, bool session_owner,
   } else if (session_controller_->IsOwner() && settings_->IsFirstRun()) {
     ResizeToDefaultWindow();
   }
-  if (top_tool_bar_ != nullptr) {
-    top_tool_bar_->ResetInvariants();
-  }
   // 活动栏、侧栏与大纲不走 dock 状态，直接按设置恢复
   layout_ = session_controller_->SavedShellLayout();
   if (actions_.outline != nullptr) {
@@ -1002,9 +999,9 @@ void MdViewerWindow::initUi() {
   bar_stack_->setObjectName(QStringLiteral("barStack"));
   bar_stack_->addWidget(document_bar_);
   bar_stack_->addWidget(welcome_bar_);
-  // 工具条不再是 QMainWindow 的 toolbar 区域，而是右列的第二行
+  // 工具条是右列的第二行
   top_tool_bar_ = new TopToolBar(this);
-  top_tool_bar_->addWidget(bar_stack_);
+  top_tool_bar_->layout()->addWidget(bar_stack_);
 
   // 欢迎标签：不是文档，但保留一个空视图给设置/状态面板做初始绑定
   auto welcome_tab = std::make_unique<DocumentTab>();

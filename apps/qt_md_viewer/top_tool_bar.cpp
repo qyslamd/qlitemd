@@ -66,22 +66,12 @@ QWidget* MakeToolbarSeparator(QWidget* parent) {
 
 }  // namespace
 
-TopToolBar::TopToolBar(QWidget* parent) : QToolBar(parent) {
+TopToolBar::TopToolBar(QWidget* parent) : QWidget(parent) {
   setObjectName(QStringLiteral("topToolBar"));
-  setAllowedAreas(Qt::TopToolBarArea);
-  setContextMenuPolicy(Qt::PreventContextMenu);
-  ResetInvariants();
-  setContentsMargins(0, 0, 0, 0);
-  if (layout() != nullptr) {
-    layout()->setContentsMargins(0, 0, 0, 0);
-  }
-}
-
-void TopToolBar::ResetInvariants() {
-  setMovable(false);
-  setFloatable(false);
   setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-  show();
+  auto* layout = new QHBoxLayout(this);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(0);
 }
 
 void TopToolBar::paintEvent(QPaintEvent*) {

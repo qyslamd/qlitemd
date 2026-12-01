@@ -13,7 +13,6 @@ constexpr int kMaxRecentFiles = 10;
 constexpr int kMaxRecentRoots = 8;
 
 constexpr char kKeyGeometry[] = "window/geometry";
-// 工具条也参与 QMainWindow::saveState；换新键等于忽略旧布局一次
 constexpr char kKeySidebarView[] = "window/sidebar_view";
 constexpr char kKeySidebarVisible[] = "window/sidebar_visible";
 constexpr char kKeySidebarWidth[] = "window/sidebar_width";
