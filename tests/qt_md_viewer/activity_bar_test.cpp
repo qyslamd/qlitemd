@@ -64,7 +64,7 @@ TEST(ActivityBarTest, AnnouncesClicksEvenWhenAlreadyActive) {
   bar.button(SideView::kBookmarks)->click();
   EXPECT_EQ(last, SideView::kBookmarks);
 
-  // 已选中的项再次点击也要发出去：宿主用它在展开/收起侧栏之间切换
+  // 已选中的项再次点击也要发出去：宿主据此展开/收起抽屉
   bar.SetActiveView(SideView::kBookmarks);
   bar.button(SideView::kBookmarks)->click();
   EXPECT_EQ(last, SideView::kBookmarks);

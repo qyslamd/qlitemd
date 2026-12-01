@@ -40,6 +40,7 @@ class QStackedWidget;
 class QTimer;
 class QToolButton;
 class ActivityBar;
+class SidebarDrawer;
 class BookmarkController;
 class ReadingPositionController;
 class SessionController;
@@ -144,12 +145,24 @@ class MdViewerWindow : public QMainWindow {
   // 当前文档查找（Ctrl+F）与工作区搜索（Ctrl+Shift+F）是两个入口
   void FocusDocumentFind();
   void FocusWorkspaceSearch();
-  // 活动栏切换侧栏视图；点已选中的项则收起/展开侧栏
+  // 功能按钮/视图快捷键的统一入口：常驻时换视图，收起时开抽屉
   void ShowSideView(SideView view);
+  // 侧栏可见时切换视图，不碰可见性与持久化
   void EnsureSideView(SideView view);
   // 只切活动栏状态、标题与侧栏页，不碰可见性和持久化
   void ApplySideView(SideView view);
-  // 侧栏显隐唯一入口：同步收起按钮、动作与布局状态；收起前记下宽度
+  // 侧栏三态：常驻/收起/抽屉。收起与常驻只有收起按钮和 Ctrl+B 能切换
+  enum class SidebarMode { kHidden, kDrawer, kPinned };
+  // 常驻与收起互相切换的唯一入口（抽屉开着时转常驻）；内部走
+  // ApplySidebarVisible
+  void ToggleSidebarPinned();
+  // 抽屉打开（含抽屉内换视图/再点同项收起）；收起走 CloseDrawer
+  void OpenDrawer(SideView view);
+  void CloseDrawer(bool animate);
+  // 抽屉动画结束/立即收起后的收尾：面板接回左外壳并隐藏
+  void OnDrawerClosed();
+  QRect SidebarDockRect(int width) const;
+  // 常驻↔收起的落地面：同步收起按钮、动作与布局状态；收起前记下宽度
   void ApplySidebarVisible(bool visible);
   // 清掉全部 backdrop 属性后按 key 重新设置；空 key 等于关闭材质
   bool SetWindowBackdrop(const QString& key);
@@ -340,6 +353,9 @@ class MdViewerWindow : public QMainWindow {
   ActivityBar* activity_bar_ = nullptr;
   // 侧栏自己持有标题与四页栈；窗口只负责显隐和切视图
   SidePanel* side_panel_ = nullptr;
+  // 侧栏三态与抽屉悬浮层；抽屉状态不持久化，重启一律按收起处理
+  SidebarMode sidebar_mode_ = SidebarMode::kPinned;
+  SidebarDrawer* sidebar_drawer_ = nullptr;
   QWidget* outline_column_ = nullptr;
   QSplitter* main_splitter_ = nullptr;
   QToolButton* outline_hide_button_ = nullptr;

@@ -227,6 +227,17 @@ add_unit_test(
 )
 
 add_unit_test(
+    NAME test_sidebar_drawer
+    SOURCES sidebar_drawer_test.cpp
+            ${VIEWER_DIR}/sidebar_drawer.cpp
+            ${VIEWER_DIR}/sidebar_drawer.h
+    INCLUDES ${VIEWER_DIR}
+    QT_MODULES Widgets Test
+    LABELS MARKDOWN
+    NO_GTEST_MAIN
+)
+
+add_unit_test(
     NAME test_side_view
     SOURCES side_view_test.cpp
             ${VIEWER_DIR}/side_view.cpp

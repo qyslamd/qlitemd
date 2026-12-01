@@ -16,6 +16,7 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
+#include <QBoxLayout>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QClipboard>
@@ -96,6 +97,7 @@
 #include "settings_panel.h"
 #include "shell_layout.h"
 #include "side_panel.h"
+#include "sidebar_drawer.h"
 #include "text_search.h"
 #include "theme_icons.h"
 #include "top_tool_bar.h"
@@ -1108,6 +1110,12 @@ void MdViewerWindow::initUi() {
   shell_splitter_->setStretchFactor(1, 1);
   columns->addWidget(shell_splitter_, 1);
   setCentralWidget(center);
+  // 抽屉悬浮层：面板收起时点功能按钮，临时把侧栏挂到这层
+  sidebar_drawer_ = new SidebarDrawer(activity_bar_, centralWidget());
+  connect(sidebar_drawer_, &SidebarDrawer::CloseRequested, this,
+          [this] { CloseDrawer(true); });
+  connect(sidebar_drawer_, &SidebarDrawer::Closed, this,
+          &MdViewerWindow::OnDrawerClosed);
   // 阅读外观弹层：改的是全局阅读参数，不做成 dock，也不占正文
   appearance_popup_ = new ReaderAppearancePopup(this);
   connect(appearance_popup_, &ReaderAppearancePopup::preferencesChanged, this,
@@ -1271,6 +1279,7 @@ void MdViewerWindow::initUi() {
   view_menu_->addAction(actions_.view_bookmarks);
   view_menu_->addAction(actions_.view_render_status);
   view_menu_->addAction(actions_.outline);
+  view_menu_->addAction(actions_.toggle_sidebar);
   view_menu_->addSeparator();
   view_menu_->addAction(actions_.back);
   view_menu_->addAction(actions_.forward);
@@ -1324,6 +1333,7 @@ void MdViewerWindow::initUi() {
   addAction(actions_.view_bookmarks);
   addAction(actions_.view_render_status);
   addAction(actions_.outline);
+  addAction(actions_.toggle_sidebar);
   addAction(actions_.quick_open);
   addAction(actions_.back);
   addAction(actions_.forward);
@@ -1422,17 +1432,18 @@ void MdViewerWindow::initUi() {
   if (activity_bar_ != nullptr &&
       activity_bar_->sidebar_toggle_button() != nullptr) {
     connect(activity_bar_->sidebar_toggle_button(), &QToolButton::clicked, this,
-            [this] { ApplySidebarVisible(!layout_.sidebar_visible); });
+            &MdViewerWindow::ToggleSidebarPinned);
   }
   // triggered 只在用户激活时发；setChecked 不会触发它，避免同步状态绕回
   connect(actions_.toggle_sidebar, &QAction::triggered, this,
-          [this] { ApplySidebarVisible(!layout_.sidebar_visible); });
+          &MdViewerWindow::ToggleSidebarPinned);
   connect(activity_bar_, &ActivityBar::settingsRequested, this,
           &MdViewerWindow::ShowSettings);
   connect(activity_bar_, &ActivityBar::viewActivated, this,
           &MdViewerWindow::ShowSideView);
   connect(shell_splitter_, &QSplitter::splitterMoved, this, [this] {
-    if (side_panel_ != nullptr && side_panel_->isVisible()) {
+    if (sidebar_mode_ == SidebarMode::kPinned && side_panel_ != nullptr &&
+        side_panel_->isVisible()) {
       layout_.sidebar_width = side_panel_->width();
     }
   });
@@ -1449,11 +1460,11 @@ void MdViewerWindow::initUi() {
     UpdateOutlineVisibility();
   });
   connect(actions_.view_documents, &QAction::triggered, this,
-          [this] { EnsureSideView(SideView::kDocuments); });
+          [this] { ShowSideView(SideView::kDocuments); });
   connect(actions_.view_bookmarks, &QAction::triggered, this,
-          [this] { EnsureSideView(SideView::kBookmarks); });
+          [this] { ShowSideView(SideView::kBookmarks); });
   connect(actions_.view_render_status, &QAction::triggered, this,
-          [this] { EnsureSideView(SideView::kRenderStatus); });
+          [this] { ShowSideView(SideView::kRenderStatus); });
   connect(actions_.outline, &QAction::toggled, this, [this](bool on) {
     layout_.outline_visible = on;
     UpdateOutlineVisibility();
@@ -2892,7 +2903,11 @@ void MdViewerWindow::SaveSettings() {
   if (activity_bar_ != nullptr) {
     layout_.view = activity_bar_->active_view();
   }
-  if (side_panel_ != nullptr) {
+  // SaveSettings 会跑两次（closeEvent + 析构），第二次窗口已隐藏，
+  // isVisible 全是 false；只在窗口可见时从控件回填，否则沿用 closeEvent
+  // 记下的值。抽屉开着时面板挂在抽屉上，停靠显隐以 sidebar_mode_ 为准
+  if (isVisible() && side_panel_ != nullptr &&
+      sidebar_mode_ != SidebarMode::kDrawer) {
     layout_.sidebar_visible = side_panel_->isVisible();
     if (side_panel_->isVisible()) {
       layout_.sidebar_width = side_panel_->width();
@@ -2989,6 +3004,10 @@ void MdViewerWindow::closeEvent(QCloseEvent* event) {
 void MdViewerWindow::resizeEvent(QResizeEvent* event) {
   QMainWindow::resizeEvent(event);
   UpdateOutlineVisibility();
+  if (sidebar_drawer_ != nullptr && sidebar_drawer_->is_open()) {
+    sidebar_drawer_->ResizeToHostHeight(
+        centralWidget() != nullptr ? centralWidget()->height() : height());
+  }
 }
 
 void MdViewerWindow::showEvent(QShowEvent* event) {
@@ -3052,7 +3071,7 @@ void MdViewerWindow::FocusDocumentFind() {
 }
 
 void MdViewerWindow::FocusWorkspaceSearch() {
-  EnsureSideView(SideView::kSearch);
+  ShowSideView(SideView::kSearch);
   if (workspace_search_edit_ == nullptr ||
       !workspace_search_edit_->isEnabled()) {
     statusBar()->showMessage(tr("Open a folder first"), 2000);
@@ -3066,22 +3085,82 @@ void MdViewerWindow::ShowSideView(SideView view) {
   if (side_panel_ == nullptr || activity_bar_ == nullptr) {
     return;
   }
-  // 点当前已选中的视图 = 收起/展开侧栏
-  if (activity_bar_->active_view() == view && side_panel_->isVisible()) {
-    ApplySidebarVisible(false);
+  // 常驻时只换视图；收起/抽屉都走抽屉展开，收起只归收起按钮和 Ctrl+B
+  if (sidebar_mode_ == SidebarMode::kPinned) {
+    EnsureSideView(view);
     return;
   }
-  EnsureSideView(view);
+  OpenDrawer(view);
 }
 
 void MdViewerWindow::EnsureSideView(SideView view) {
   if (side_panel_ == nullptr || activity_bar_ == nullptr) {
     return;
   }
-  ApplySidebarVisible(true);
-  ApplySplitterSizes();
   ApplySideView(view);
   layout_.view = view;
+}
+
+void MdViewerWindow::ToggleSidebarPinned() {
+  if (side_panel_ == nullptr || applying_sidebar_) {
+    return;
+  }
+  if (sidebar_mode_ == SidebarMode::kDrawer) {
+    // 同步收抽屉（面板接回左外壳并隐藏），再落常驻
+    CloseDrawer(false);
+    ApplySidebarVisible(true);
+    return;
+  }
+  ApplySidebarVisible(!layout_.sidebar_visible);
+}
+
+void MdViewerWindow::OpenDrawer(SideView view) {
+  if (side_panel_ == nullptr || sidebar_drawer_ == nullptr ||
+      left_shell_ == nullptr) {
+    return;
+  }
+  // 抽屉已开：同项再点收起，异项抽屉内换视图
+  if (sidebar_drawer_->is_open()) {
+    if (layout_.view == view) {
+      CloseDrawer(true);
+      return;
+    }
+    EnsureSideView(view);
+    return;
+  }
+  const int width = std::max(layout_.sidebar_width, 220);
+  QBoxLayout* left_layout = static_cast<QBoxLayout*>(left_shell_->layout());
+  left_layout->removeWidget(side_panel_);
+  sidebar_drawer_->SetContent(side_panel_);
+  EnsureSideView(view);
+  layout_.sidebar_visible = false;
+  sidebar_mode_ = SidebarMode::kDrawer;
+  sidebar_drawer_->Open(SidebarDockRect(width), isVisible());
+}
+
+void MdViewerWindow::CloseDrawer(bool animate) {
+  if (sidebar_drawer_ != nullptr && sidebar_drawer_->is_open()) {
+    sidebar_drawer_->Close(animate);
+  }
+}
+
+void MdViewerWindow::OnDrawerClosed() {
+  sidebar_mode_ = SidebarMode::kHidden;
+  layout_.sidebar_visible = false;
+  if (side_panel_ != nullptr && left_shell_ != nullptr) {
+    (void)sidebar_drawer_->TakeContent();
+    QBoxLayout* left_layout = static_cast<QBoxLayout*>(left_shell_->layout());
+    left_layout->insertWidget(1, side_panel_, 1);
+    side_panel_->hide();
+  }
+  ApplySplitterSizes();
+}
+
+QRect MdViewerWindow::SidebarDockRect(int width) const {
+  QWidget* host = centralWidget();
+  const int x = activity_bar_ != nullptr ? activity_bar_->width() : 42;
+  const int height = host != nullptr ? host->height() : 0;
+  return QRect(x, 0, width, height);
 }
 
 void MdViewerWindow::ApplySidebarVisible(bool visible) {
@@ -3095,6 +3174,7 @@ void MdViewerWindow::ApplySidebarVisible(bool visible) {
   }
   side_panel_->setVisible(visible);
   layout_.sidebar_visible = visible;
+  sidebar_mode_ = visible ? SidebarMode::kPinned : SidebarMode::kHidden;
   // setChecked 会发 toggled/clicked，必须阻断，否则会绕回本函数
   if (activity_bar_ != nullptr &&
       activity_bar_->sidebar_toggle_button() != nullptr) {
@@ -3125,6 +3205,7 @@ void MdViewerWindow::ResizeToDefaultWindow() {
 
 void MdViewerWindow::ResetLayout() {
   ResizeToDefaultWindow();
+  CloseDrawer(false);
   layout_ = ShellLayoutState{};
   const ShellMetrics metrics =
       DefaultShellMetrics(width(), width() >= 980 && layout_.outline_visible);
@@ -3194,7 +3275,8 @@ void MdViewerWindow::ApplySplitterSizes() {
   if (shell_splitter_ == nullptr || left_shell_ == nullptr) {
     return;
   }
-  const bool sidebar = side_panel_ != nullptr && side_panel_->isVisible();
+  const bool sidebar = sidebar_mode_ == SidebarMode::kPinned &&
+                       side_panel_ != nullptr && side_panel_->isVisible();
   // 收起后左外壳收缩到活动栏宽度；展开时恢复会话宽度
   left_shell_->setMaximumWidth(sidebar ? QWIDGETSIZE_MAX : 42);
   shell_splitter_->setSizes({42 + (sidebar ? layout_.sidebar_width : 0), 800});

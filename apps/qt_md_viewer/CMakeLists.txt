@@ -97,6 +97,8 @@ set(ALL_SRCS
     session_controller.h
     settings_panel.cpp
     settings_panel.h
+    sidebar_drawer.cpp
+    sidebar_drawer.h
     text_search.cpp
     text_search.h
     render_status_panel.cpp

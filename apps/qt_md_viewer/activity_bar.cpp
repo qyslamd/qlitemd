@@ -64,7 +64,7 @@ ActivityBar::ActivityBar(QWidget* parent) : QFrame(parent) {
   for (int i = 0; i < buttons_.size(); ++i) {
     group_->addButton(buttons_[i], i);
     layout->addWidget(buttons_[i]);
-    // 已选中的按钮点击也要上报，宿主用它在展开/收起侧栏之间切换
+    // 已选中的按钮点击也要上报，宿主据此展开/收起抽屉
     const auto view = static_cast<SideView>(i);
     connect(buttons_[i], &QToolButton::clicked, this,
             [this, view] { emit viewActivated(view); });
