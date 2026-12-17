@@ -26,3 +26,6 @@ examples/avalonia_mdhtml/obj/
 .codegraph/
 # Local conversation memory; never part of the library.
 docs/memory/
+.cache/
+# Rust GPUI app build output.
+apps/gpui_md_viewer/rust/target/
