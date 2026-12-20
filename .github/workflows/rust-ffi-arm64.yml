@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: rust-ffi-arm64-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -97,7 +97,9 @@ jobs:
         run: |
           set -euxo pipefail
           OUT="${GITHUB_WORKSPACE}/dist/linux-arm64"
-          file "${OUT}"/*.so
+          for lib in "${OUT}"/*.so; do
+            readelf -h "${lib}" | grep -q "AArch64"
+          done
           nm -D "${OUT}/libresvg.so" | grep -q " T resvg_render"
           nm -D "${OUT}/libratex_ffi.so" | grep -q " T ratex_render_svg"
           nm -D "${OUT}/libmerman_ffi.so" | grep -q " T merman_get_native_api"
