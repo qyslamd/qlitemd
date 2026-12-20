@@ -1,0 +1,116 @@
+name: rust-ffi-arm64
+
+# Build the three prebuilt Rust FFI libraries (RaTeX, merman, resvg) for
+# Linux arm64 inside an Ubuntu 20.04.6 LTS container. The job runs on a
+# GitHub-hosted arm64 runner, so no QEMU emulation is involved; the container
+# keeps the build glibc at Focal's 2.31 for compatibility with the oldest
+# supported Linux kit.
+#
+# Manual-only: start it from the Actions page or with
+# `gh workflow run rust-ffi-arm64.yml`.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-ffi-arm64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Linux arm64 Rust FFI (Ubuntu 20.04.6, native arm64)
+    runs-on: ubuntu-24.04-arm
+    container: ubuntu:20.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Install git for checkout
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git
+
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Verify Ubuntu 20.04 arm64
+        run: |
+          . /etc/os-release
+          echo "OS: ${PRETTY_NAME}"
+          echo "ARCH: $(uname -m)"
+          test "${VERSION_ID}" = "20.04"
+          test "$(uname -m)" = "aarch64"
+
+      - name: Install build tools and Rust
+        run: |
+          apt-get install -y --no-install-recommends \
+            build-essential ca-certificates curl pkg-config \
+            libssl-dev libfontconfig1-dev
+          export RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | sh -s -- -y --profile minimal --default-toolchain none
+          . "${CARGO_HOME}/env"
+          rustup toolchain install 1.90.0 1.95.0 1.99.1 --profile minimal
+          rustup toolchain list
+
+      - name: Build ratex_ffi, merman_ffi, resvg
+        shell: bash
+        run: |
+          set -euxo pipefail
+          export RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo
+          . "${CARGO_HOME}/env"
+          WORK="${GITHUB_WORKSPACE}"
+          OUT="${WORK}/dist/linux-arm64"
+          SRC="/tmp/rust-ffi-src"
+          mkdir -p "${OUT}" "${SRC}"
+
+          # RaTeX v0.1.15 + qlitemd's local SVG FFI patch.
+          git clone --depth 1 --branch v0.1.15 \
+            https://github.com/erweixin/RaTeX.git "${SRC}/ratex"
+          cd "${SRC}/ratex"
+          git apply "${WORK}/3rdparty/patches/ratex/0001-add-svg-ffi.patch"
+          cargo +1.90.0 build --release -p ratex-ffi
+          cp target/release/libratex_ffi.so "${OUT}/libratex_ffi.so"
+
+          # merman v0.9.2 with the qlitemd feature subset.
+          git clone --depth 1 --branch v0.9.2 \
+            https://github.com/Latias94/merman.git "${SRC}/merman"
+          cd "${SRC}/merman"
+          cargo +1.95.0 build -p merman-ffi --release --locked \
+            --no-default-features \
+            --features svg,diagram-flowchart,diagram-sequence,diagram-class,diagram-state,diagram-er,diagram-gantt,diagram-pie,diagram-journey,diagram-git-graph,diagram-mindmap,diagram-timeline,diagram-quadrant-chart,diagram-requirement
+          cp target/release/libmerman_ffi.so "${OUT}/libmerman_ffi.so"
+
+          # resvg v0.48.1 C API (default features: text/system-fonts).
+          git clone --depth 1 --branch v0.48.1 \
+            https://github.com/linebender/resvg.git "${SRC}/resvg"
+          cd "${SRC}/resvg"
+          cargo +1.99.1 build --release --locked -p resvg-capi
+          cp target/release/libresvg.so "${OUT}/libresvg.so"
+
+          cd "${OUT}"
+          sha256sum lib*.so > SHA256SUMS
+
+      - name: Verify arm64 shared libraries
+        shell: bash
+        run: |
+          set -euxo pipefail
+          OUT="${GITHUB_WORKSPACE}/dist/linux-arm64"
+          file "${OUT}"/*.so
+          nm -D "${OUT}/libresvg.so" | grep -q " T resvg_render"
+          nm -D "${OUT}/libratex_ffi.so" | grep -q " T ratex_render_svg"
+          nm -D "${OUT}/libmerman_ffi.so" | grep -q " T merman_get_native_api"
+          for lib in "${OUT}"/*.so; do
+            echo "== ${lib}"
+            readelf -d "${lib}" | grep -E "NEEDED|SONAME" || true
+            ldd "${lib}" || true
+          done
+          cat "${OUT}/SHA256SUMS"
+
+      - name: Upload arm64 Rust FFI libraries
+        uses: actions/upload-artifact@v4
+        with:
+          name: qlitemd-rust-ffi-linux-arm64
+          path: dist/linux-arm64/*
+          if-no-files-found: error
