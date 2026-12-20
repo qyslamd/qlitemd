@@ -25,8 +25,8 @@ python3 -m pip install --no-cache-dir --disable-pip-version-check \
 cmake --version
 qmake --version || true
 
-# No linux-arm64 native backends in the tree yet: formulas and Mermaid use
-# the portable QuickJS paths, and SVG uses QtSvg.
+# linux-arm64 native backends are built by rust-ffi-arm64.yml; SVG is
+# forced to QtSvg here to keep the portable fallback covered on Focal.
 cmake -S . -B build -G Ninja \
   -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DQLITEMD_QT_MAJOR=5 \

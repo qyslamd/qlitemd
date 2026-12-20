@@ -7,6 +7,7 @@
 | 2026-10-23 | 0.1.15 | 1.90.0 | i686-pc-windows-msvc | bin/win-x86/ratex_ffi.dll | 0a297a47af78004a88b22307594b932d53038b7c7570dab6459e8ae613d10311 |
 | 2026-10-23 | 0.1.15 | 1.90.0 | i686-pc-windows-msvc | bin/win-x86/ratex_ffi.dll.lib | 45ab2c91fe36bef1ecd77d03cc26b2b6b6d07e690d4c1c0237657de294af8ddb |
 | 2026-10-23 | 0.1.15 | 1.99.1 | x86_64-unknown-linux-gnu | bin/linux-x64/ratex_ffi.so | 57fa23f45b0d072442acb8dfa93ef67112cf0479e6f936b6d6522fced02dd25e |
+| 2026-12-20 | 0.1.15 | 1.90.0 | aarch64-unknown-linux-gnu | bin/linux-arm64/libratex_ffi.so | 151fed590e0d8a5f58ab9c961e65cc2464854826ec8a1be7395fb8e8e6715e95 |
 
 - 来源：https://github.com/erweixin/RaTeX v0.1.15（本地源码快照
   `D:\software\aa-sources\RaTeX-0.1.15`），MIT
