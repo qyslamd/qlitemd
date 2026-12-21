@@ -6,6 +6,35 @@ Release for details.
 
 ## Unreleased
 
+## 0.9.1 - 2026-12-21
+
+### Added
+
+- `apps/gpui_md_viewer`: a Rust + GPUI viewer that reuses
+  `qlitemd_mdhtml_c` for Markdown rendering, litehtml for layout and GPUI
+  canvas for painting, with no WebView or Qt runtime.
+- Prebuilt Linux arm64 RaTeX, merman and resvg libraries, plus the
+  `rust-ffi-arm64` workflow that builds them on Ubuntu 20.04.6 LTS.
+- Release workflow now publishes non-Qt core SDK archives for Windows
+  x86/x64 and Linux x64/arm64 in addition to the Qt source package and
+  Windows installer. Linux SDKs are built in an Ubuntu 20.04 container.
+- `qt_md_viewer` About dialog includes a clickable GitHub project link.
+
+### Changed
+
+- `qt_md_viewer` title bar menu sits next to the theme button, and the
+  title bar app icon is hidden while taskbar/Alt-Tab icons remain.
+- The top toolbar is a plain `QWidget` instead of `QToolBar`.
+- Sidebar hidden state uses an overlay drawer on feature-button clicks;
+  sidebar visibility and layout persistence was fixed.
+- All rendering backends (QuickJS, RaTeX, merman, resvg, QtSvg) are always
+  compiled in. `QLITEMD_SVG_BACKEND` was removed, and the SVG rasterizer
+  can be switched between resvg (default) and QtSvg at run time.
+
+### Removed
+
+- `qt_md_observatory` application, tests and planning document.
+
 ## 0.9.0 - 2026-11-27
 
 ### Added
