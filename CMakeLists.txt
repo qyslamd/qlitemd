@@ -435,6 +435,16 @@ if(QLITEMD_BUILD_TESTS)
         add_subdirectory(tests/qt_md_viewer)
         qlitemd_skip_subdir_install(tests/qt_md_viewer)
     endif()
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    if(Python3_Interpreter_FOUND
+       AND EXISTS "${PROJECT_SOURCE_DIR}/tests/packaging/package_core_sdk_test.py")
+        add_test(
+            NAME test_packaging
+            COMMAND ${Python3_EXECUTABLE} -I -m unittest discover
+                    -s "${PROJECT_SOURCE_DIR}/tests/packaging"
+                    -p "*_test.py")
+        set_tests_properties(test_packaging PROPERTIES LABELS MARKDOWN)
+    endif()
 endif()
 
 # ------------------------------------------------------------- viewer

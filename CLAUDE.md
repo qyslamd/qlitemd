@@ -344,17 +344,26 @@ clang-format --dry-run --Werror <file>
 
 - 版本号写在顶层 `project(qlitemd VERSION x.y.z ...)`；tag 用 `vx.y.z`，
   发布 workflow 会校验两者一致。
-- 推送 `v*` tag 触发 `.github/workflows/release.yml`：Qt 5.15.2 x64
-  构建、跑测试、安装 `Runtime + Licenses`、用 Inno Setup 生成安装包，
-  并把 exe 对应的 PDB 打成 zip。
+- 推送 `v*` tag 触发 `.github/workflows/release.yml`：
+  - Qt 5.15.2 x64 构建、跑测试、安装 `Runtime + Licenses`、用 Inno Setup
+    生成安装包，并把 exe 对应的 PDB 打成 zip；
+  - `QLITEMD_CORE_ONLY=ON` 构建非 Qt core SDK（Windows x86/x64、Linux
+    x64/arm64），Linux 在 Ubuntu 20.04 容器中编译以保持 glibc 2.31 基线，
+    由 `scripts/package_core_sdk.py` 校验并打包；
+  - 生成 `qt-src.zip` 并用 `examples/qt_widget_minimal` 冒烟；
+  - 最后由 `publish` job 汇总所有 artifact 创建 GitHub Release。
 - 安装包脚本是 `scripts/installer/qt_md_viewer.iss`；使用 Inno Setup 6.x。
 - Release body 只取 CHANGELOG 里当前版本那一节，由
   `scripts/extract_changelog_section.py` 在发布 job 里生成；不要把整份
   CHANGELOG 直接贴进 Release。
 - 发布产物：`qlitemd-qt_md_viewer-<version>-x64-setup.exe`、
   `qlitemd-qt_md_viewer-<version>-x64-pdb.zip`、
-  `qlitemd-<version>-core-sdk-win-x64.zip` 和
-  `qlitemd-<version>-qt-src.zip`（附 SHA256）。
+  `qlitemd-<version>-qt-src.zip`，以及四个平台 core SDK：
+  `qlitemd-<version>-core-sdk-{win-x86,win-x64,linux-x64,linux-arm64}.zip`
+  （各自附 `.sha256`）。
+- core SDK 包含 `qlitemd_mdhtml_c` 动态库、静态核心、公开头文件、
+  `qlitemdConfig.cmake`、resvg/ratex/merman 预编库与许可证；每个平台
+  在 CI 中用 `examples/minimal` 校验。
 - Qt 源码包由 `scripts/package_qt_source.py` 生成，并在发布 CI 中解压后用
   `examples/qt_widget_minimal` 重新构建、跑 `--smoke` 验证。
 - 发布构建：`resvg + ratex + QuickJS`，Mermaid 同时带 merman 与

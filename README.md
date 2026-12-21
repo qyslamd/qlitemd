@@ -364,7 +364,7 @@ integration for host-side policy such as link handling and settings.
 - `cmake/` — package config template and test helpers
 - `demo/shell/` — optional QWindowKit/FluentTitleBar shell experiments
   (`QLITEMD_BUILD_SHELL_DEMOS`, off by default)
-- `scripts/` — release packaging helpers (Qt source SDK); the Inno Setup
+- `scripts/` — release packaging helpers (Qt source SDK, core SDK); the Inno Setup
   script lives in `scripts/installer/`
 - `3rdparty/` — pinned, patched dependency snapshots; `3rdparty/patches/`
   records the patches applied to them
