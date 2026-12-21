@@ -69,8 +69,13 @@ endif()
 option(QLITEMD_BUILD_TESTS "Build qlitemd tests" ${_qlitemd_tests_default})
 option(QLITEMD_BUILD_SHELL_DEMOS
     "Build QWindowKit shell integration demos" OFF)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/qt_markdown_view/CMakeLists.txt")
+    set(_qlitemd_qt_widget_default ON)
+else()
+    set(_qlitemd_qt_widget_default OFF)
+endif()
 option(QLITEMD_BUILD_QT_WIDGET
-    "Build the Qt markdown_view component" ON)
+    "Build the Qt markdown_view component" ${_qlitemd_qt_widget_default})
 option(QLITEMD_BUILD_QT_MD_VIEWER
     "Build the qt_md_viewer application" ${_qlitemd_viewer_default})
 # 旧名兼容：早先的构建脚本与 CI 仍会传 QLITEMD_BUILD_MD_VIEWER

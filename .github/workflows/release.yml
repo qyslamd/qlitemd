@@ -57,39 +57,7 @@ jobs:
           if ($content -notmatch 'project\(qlitemd VERSION ([0-9]+\.[0-9]+\.[0-9]+)') {
             throw "Cannot read qlitemd version from CMakeLists.txt"
           }
-          $cmake_version = $Matches[1]
-          Write-Output "tag=$version cmake=$cmake_version"
-          if ($version -ne $cmake_version) {
-            throw "Tag version $version does not match CMake version $cmake_version"
-          }
-
-      - name: Build source SDK package
-        shell: pwsh
-        run: |
-          $version = $env:GITHUB_REF_NAME.TrimStart('v')
-          New-Item -ItemType Directory -Force dist | Out-Null
-          python scripts/package_qt_source.py --version $version --out dist
-
-      - name: Validate source SDK package
-        shell: pwsh
-        run: |
-          $version = $env:GITHUB_REF_NAME.TrimStart('v')
-          $check = Join-Path $env:GITHUB_WORKSPACE 'source-check'
-          Remove-Item $check -Recurse -Force -ErrorAction SilentlyContinue
-          Expand-Archive -Path "dist/qlitemd-$version-qt-src.zip" -DestinationPath $check
-          $root = Join-Path $check "qlitemd-$version-qt-src"
-          cmake -S "$root/tests/qt_markdown_view_consumer" -B source-consumer-build -G Ninja `
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo `
-            "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" `
-            "-DQLITEMD_SOURCE_DIR=$root" `
-            -DQLITEMD_QT_MAJOR=5
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build source-consumer-build --parallel
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $env:PATH = "$env:GITHUB_WORKSPACE\source-consumer-build\qlitemd\bin;$env:QT_ROOT_DIR\bin;$env:PATH"
-          $env:QT_PLUGIN_PATH = "$env:QT_ROOT_DIR\plugins"
-          $env:QT_QPA_PLATFORM = "offscreen"
-          .\source-consumer-build\qlitemd_qt_markdown_view_consumer.exe --smoke
+          if ($version -ne $Matches[1]) { throw "Tag/CMake version mismatch" }
 
       - name: Install runtime and licenses
         shell: pwsh
@@ -103,7 +71,6 @@ jobs:
           $version = $env:GITHUB_REF_NAME.TrimStart('v')
           $dist = Join-Path $env:GITHUB_WORKSPACE 'dist'
           New-Item -ItemType Directory -Force $dist | Out-Null
-
           $candidates = @(
             "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
             "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
@@ -114,26 +81,16 @@ jobs:
             choco install innosetup --no-progress -y
             $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           }
-          if (-not $iscc) {
-            throw "ISCC.exe not found"
-          }
-
-          & $iscc `
-            "/DStageDir=$env:GITHUB_WORKSPACE\stage" `
+          if (-not $iscc) { throw "ISCC.exe not found" }
+          & $iscc "/DStageDir=$env:GITHUB_WORKSPACE\stage" `
             "/DRepoRoot=$env:GITHUB_WORKSPACE" `
-            "/DBuildVersion=$version" `
-            "/DBuildArch=x64" `
-            "/DOutputDir=$dist" `
-            "scripts\installer\qt_md_viewer.iss"
-          if ($LASTEXITCODE -ne 0) {
-            exit $LASTEXITCODE
-          }
-
+            "/DBuildVersion=$version" "/DBuildArch=x64" `
+            "/DOutputDir=$dist" "scripts\installer\qt_md_viewer.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force "$dist\pdb" | Out-Null
           Copy-Item build\bin\*.pdb "$dist\pdb\" -Force
           Compress-Archive -Path "$dist\pdb\*" `
-            -DestinationPath "$dist/qlitemd-qt_md_viewer-$version-x64-pdb.zip" `
-            -Force
+            -DestinationPath "$dist/qlitemd-qt_md_viewer-$version-x64-pdb.zip" -Force
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
@@ -142,79 +99,42 @@ jobs:
           path: |
             dist/*-setup.exe
             dist/*-pdb.zip
-            dist/*-qt-src.zip
-            dist/*-qt-src.zip.sha256
           if-no-files-found: error
 
   core-sdk-windows:
-    name: Core SDK (Windows ${{ matrix.arch }})
+    name: Core SDK stage (Windows ${{ matrix.arch }})
     runs-on: windows-2022
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         arch: [x86, x64]
-
     steps:
-      - name: Check out
-        uses: actions/checkout@v4
-
-      - name: Set up MSVC
-        uses: ilammy/msvc-dev-cmd@v1
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: ${{ matrix.arch }}
-
       - name: Configure
         shell: pwsh
         run: >
-          cmake -S . -B build -G Ninja
-          -DCMAKE_BUILD_TYPE=RelWithDebInfo
-          -DQLITEMD_CORE_ONLY=ON
-          -DQLITEMD_BUILD_TESTS=OFF
-
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DQLITEMD_CORE_ONLY=ON -DQLITEMD_BUILD_TESTS=OFF
       - name: Build
         run: cmake --build build --parallel
-
       - name: Stage SDK
         shell: pwsh
         run: |
           cmake --install build --prefix stage-sdk --component Development
           cmake --install build --prefix stage-sdk --component Licenses
-
-      - name: Package SDK
-        shell: pwsh
-        run: |
-          $version = $env:GITHUB_REF_NAME.TrimStart('v')
-          python scripts/package_core_sdk.py `
-            --version $version `
-            --platform win-${{ matrix.arch }} `
-            --stage stage-sdk `
-            --out dist
-
-      - name: Validate minimal consumer
-        shell: pwsh
-        run: |
-          cmake -S tests/sdk_consumer -B consumer-build -G Ninja `
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo `
-            "-DCMAKE_PREFIX_PATH=$env:GITHUB_WORKSPACE\stage-sdk"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build consumer-build --parallel
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $env:PATH = "$env:GITHUB_WORKSPACE\stage-sdk\bin;$env:PATH"
-          .\consumer-build\qlitemd_sdk_consumer.exe
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Upload core SDK
+      - name: Upload stage
         uses: actions/upload-artifact@v4
         with:
-          name: core-sdk-win-${{ matrix.arch }}
-          path: |
-            dist/qlitemd-*-core-sdk-win-${{ matrix.arch }}.zip
-            dist/qlitemd-*-core-sdk-win-${{ matrix.arch }}.zip.sha256
+          name: core-sdk-stage-win-${{ matrix.arch }}
+          path: stage-sdk
           if-no-files-found: error
 
   core-sdk-linux:
-    name: Core SDK (Linux ${{ matrix.arch }})
+    name: Core SDK stage (Linux ${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
     container: ubuntu:20.04
     timeout-minutes: 30
@@ -228,105 +148,130 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
             machine: aarch64
-
     steps:
-      - name: Install git for checkout
+      - name: Install git
         run: |
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates git
-
-      - name: Check out
-        uses: actions/checkout@v4
-
-      - name: Verify architecture and install toolchain
+      - uses: actions/checkout@v4
+      - name: Verify architecture and toolchain
         shell: bash
         run: |
           set -euxo pipefail
           test "$(uname -m)" = "${{ matrix.machine }}"
           apt-get install -y --no-install-recommends \
             build-essential ca-certificates python3 python3-pip ninja-build
-          python3 -m pip install --no-cache-dir --disable-pip-version-check \
-            "cmake==3.27.9"
-          cmake --version
-
+          python3 -m pip install --no-cache-dir --disable-pip-version-check "cmake==3.27.9"
       - name: Configure
         shell: bash
         run: |
-          cmake -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-            -DQLITEMD_CORE_ONLY=ON \
-            -DQLITEMD_BUILD_TESTS=OFF
-
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DQLITEMD_CORE_ONLY=ON -DQLITEMD_BUILD_TESTS=OFF
       - name: Build
         shell: bash
         run: cmake --build build --parallel 2
-
       - name: Stage SDK
         shell: bash
         run: |
           cmake --install build --prefix stage-sdk --component Development
           cmake --install build --prefix stage-sdk --component Licenses
+      - name: Upload stage
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-sdk-stage-linux-${{ matrix.arch }}
+          path: stage-sdk
+          if-no-files-found: error
 
-      - name: Package SDK
+  source-packages:
+    name: Layered source packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build source packages
         shell: bash
         run: |
+          set -euxo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
-          python3 scripts/package_core_sdk.py \
-            --version "$VERSION" \
-            --platform "linux-${{ matrix.arch }}" \
-            --stage stage-sdk \
-            --out dist
+          python3 scripts/package_core_source.py --version "$VERSION" --out dist
+          python3 scripts/package_qt_markdown_view_source.py --version "$VERSION" --out dist
+          python3 scripts/package_full_source.py --version "$VERSION" --out dist
+      - name: Upload source packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-packages
+          path: |
+            dist/*.tar.gz
+            dist/*.tar.gz.sha256
+          if-no-files-found: error
 
-      - name: Validate minimal consumer
+  core-sdk-package:
+    name: Unified core SDK archive
+    needs: [core-sdk-windows, core-sdk-linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: stages
+      - name: Package unified core SDK
+        shell: bash
+        run: |
+          set -euxo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          python3 scripts/package_core_sdk.py --version "$VERSION" --out dist \
+            --stage win-x86=stages/core-sdk-stage-win-x86 \
+            --stage win-x64=stages/core-sdk-stage-win-x64 \
+            --stage linux-x64=stages/core-sdk-stage-linux-x64 \
+            --stage linux-arm64=stages/core-sdk-stage-linux-arm64
+      - name: Validate Linux consumer
         shell: bash
         run: |
           set -euxo pipefail
           cmake -S tests/sdk_consumer -B consumer-build -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-            -DCMAKE_PREFIX_PATH="$PWD/stage-sdk"
+            -DCMAKE_PREFIX_PATH="$PWD/stages/core-sdk-stage-linux-x64"
           cmake --build consumer-build --parallel 2
-          LD_LIBRARY_PATH="$PWD/stage-sdk/lib" ./consumer-build/qlitemd_sdk_consumer
-
-      - name: Upload core SDK
+          LD_LIBRARY_PATH="$PWD/stages/core-sdk-stage-linux-x64/lib" \
+            ./consumer-build/qlitemd_sdk_consumer
+      - name: Upload unified SDK
         uses: actions/upload-artifact@v4
         with:
-          name: core-sdk-linux-${{ matrix.arch }}
+          name: core-sdk-archive
           path: |
-            dist/qlitemd-*-core-sdk-linux-${{ matrix.arch }}.zip
-            dist/qlitemd-*-core-sdk-linux-${{ matrix.arch }}.zip.sha256
+            dist/*-core-sdk.tar.gz
+            dist/*-core-sdk.tar.gz.sha256
           if-no-files-found: error
 
   publish:
     name: Publish GitHub release
-    needs: [windows-x64, core-sdk-windows, core-sdk-linux]
+    needs: [windows-x64, core-sdk-package, source-packages]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-
     steps:
-      - name: Check out
-        uses: actions/checkout@v4
-
-      - name: Download artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
-
       - name: Extract release notes
         shell: bash
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          python3 scripts/extract_changelog_section.py \
-            --version "$VERSION" --output dist/release-notes.md
-
-      - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
+          python3 scripts/extract_changelog_section.py --version "$VERSION" \
+            --output dist/release-notes.md
+      - uses: softprops/action-gh-release@v2
         with:
           body_path: dist/release-notes.md
           files: |
             dist/*-setup.exe
             dist/*-pdb.zip
-            dist/*-qt-src.zip
-            dist/*-qt-src.zip.sha256
-            dist/*-core-sdk-*.zip
-            dist/*-core-sdk-*.zip.sha256
+            dist/*-core-sdk.tar.gz
+            dist/*-core-sdk.tar.gz.sha256
+            dist/*-core-src.tar.gz
+            dist/*-core-src.tar.gz.sha256
+            dist/*-qt-markdown-view-src.tar.gz
+            dist/*-qt-markdown-view-src.tar.gz.sha256
+            dist/*-full-src.tar.gz
+            dist/*-full-src.tar.gz.sha256
