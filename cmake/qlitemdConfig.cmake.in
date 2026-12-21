@@ -54,6 +54,7 @@ else()
             add_library(qlitemd::resvg SHARED IMPORTED)
             set_target_properties(qlitemd::resvg PROPERTIES
                 IMPORTED_LOCATION "${QLITEMD_RESVG_LIBRARY}"
+                IMPORTED_NO_SONAME TRUE
                 INTERFACE_INCLUDE_DIRECTORIES "${_qlitemd_includedir}")
         endif()
         set(QLITEMD_RESVG_AVAILABLE TRUE)
