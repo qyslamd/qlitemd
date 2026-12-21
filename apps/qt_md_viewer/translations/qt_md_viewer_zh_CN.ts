@@ -575,19 +575,8 @@
         <translation>阅读区：主题底色</translation>
     </message>
     <message>
-        <location filename="../md_viewer_window.cpp" line="1553"/>
-        <source>qt_md_viewer — the Markdown viewer app of qlitemd.
-
-UI font: MiSans (Xiaomi MiSans font license)
-
-Author: zhouyonghua
-Email: zhouyohu@163.com</source>
-        <translation>qt_md_viewer——qlitemd 的 Markdown 查看器应用。
-
-界面字体：MiSans（小米 MiSans 字体许可）
-
-作者：zhouyonghua
-邮箱：zhouyohu@163.com</translation>
+        <source>qt_md_viewer — the Markdown viewer app of qlitemd.&lt;br&gt;&lt;br&gt;UI font: MiSans (Xiaomi MiSans font license)&lt;br&gt;&lt;br&gt;Author: zhouyonghua&lt;br&gt;Email: zhouyohu@163.com&lt;br&gt;GitHub: &lt;a href="https://github.com/qyslamd/qlitemd"&gt;github.com/qyslamd/qlitemd&lt;/a&gt;</source>
+        <translation>qt_md_viewer——qlitemd 的 Markdown 查看器应用。&lt;br&gt;&lt;br&gt;界面字体：MiSans（小米 MiSans 字体许可）&lt;br&gt;&lt;br&gt;作者：zhouyonghua&lt;br&gt;邮箱：zhouyohu@163.com&lt;br&gt;GitHub：&lt;a href="https://github.com/qyslamd/qlitemd"&gt;github.com/qyslamd/qlitemd&lt;/a&gt;</translation>
     </message>
     <message>
         <location filename="../md_viewer_window.cpp" line="1602"/>

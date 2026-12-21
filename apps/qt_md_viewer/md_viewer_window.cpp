@@ -79,6 +79,7 @@
 #endif
 // clang-format on
 
+#include "about_text.h"
 #include "activity_bar.h"
 #include "bookmarks.h"
 #include "chrome_theme.h"
@@ -1562,12 +1563,18 @@ void MdViewerWindow::initSignals() {
           &MdViewerWindow::UnloadWorkspace);
   connect(actions_.quit, &QAction::triggered, this, &QWidget::close);
   connect(actions_.about, &QAction::triggered, this, [this] {
-    QMessageBox::about(
-        this, tr("About"),
-        tr("qt_md_viewer — the Markdown viewer app of qlitemd.\n\n"
-           "UI font: MiSans (Xiaomi MiSans font license)\n\n"
-           "Author: zhouyonghua\n"
-           "Email: zhouyohu@163.com"));
+    QMessageBox box(this);
+    box.setWindowTitle(tr("About"));
+    box.setIcon(QMessageBox::Information);
+    box.setTextFormat(Qt::RichText);
+    box.setTextInteractionFlags(Qt::TextBrowserInteraction);
+    box.setText(AboutDialogHtml());
+    if (auto* label =
+            box.findChild<QLabel*>(QStringLiteral("qt_msgbox_label"))) {
+      label->setOpenExternalLinks(true);
+      label->setTextInteractionFlags(Qt::TextBrowserInteraction);
+    }
+    box.exec();
   });
   connect(welcome_, &WelcomeView::openFileRequested, this,
           &MdViewerWindow::OpenFileDialog);

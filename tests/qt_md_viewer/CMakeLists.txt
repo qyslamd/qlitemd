@@ -10,6 +10,15 @@ add_unit_test(
 )
 
 add_unit_test(
+    NAME test_about_text
+    SOURCES about_text_test.cpp
+    INCLUDES ${VIEWER_DIR}
+    QT_MODULES Core
+    LABELS MARKDOWN
+    NO_GTEST_MAIN
+)
+
+add_unit_test(
     NAME test_md_viewer_settings
     SOURCES md_viewer_settings_test.cpp
             ${VIEWER_DIR}/md_viewer_settings.cpp
