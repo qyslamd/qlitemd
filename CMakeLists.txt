@@ -23,11 +23,13 @@ if(NOT WIN32)
 endif()
 
 if(MSVC)
-    # Keep the runtime consistent with Qt's /MD binaries and make the
-    # standard CRT import libraries available to third-party C targets.
-    # A normal variable (not CACHE FORCE) keeps this scoped to qlitemd when
-    # the project is embedded with add_subdirectory.
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
+    # Standalone builds default to /MD for Qt's release binaries. When
+    # embedded with add_subdirectory(), leave the variable untouched so
+    # qlitemd follows the host's value (including its Debug /MDd default).
+    if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR
+       AND NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
+        set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
+    endif()
     add_compile_definitions(NOMINMAX)
     add_compile_options(/utf-8)
 endif()
@@ -192,6 +194,8 @@ add_library(qlitemd::ratex ALIAS qlitemd_ratex)
 list(APPEND _qlitemd_runtime_libs
     "${_qlitemd_ratex_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_ratex_file}")
 
+set_property(GLOBAL PROPERTY QLITEMD_RUNTIME_LIBS "${_qlitemd_runtime_libs}")
+
 # Tests and examples use different runtime directories; stage the selected
 # native libraries next to each so ctest and qt_md_viewer start without a
 # manually adjusted PATH/LD_LIBRARY_PATH.
@@ -206,6 +210,26 @@ if(_qlitemd_runtime_libs)
         COMMENT "Stage native backend libraries"
         VERBATIM)
 endif()
+
+# Copy the native runtime backend libraries to a host target's output
+# directory. Call after add_subdirectory(qlitemd) in the consuming project:
+#   qlitemd_copy_runtime(my_app)
+function(qlitemd_copy_runtime target)
+    if(NOT TARGET ${target})
+        message(FATAL_ERROR
+            "qlitemd_copy_runtime: target '${target}' does not exist")
+    endif()
+    get_property(_libs GLOBAL PROPERTY QLITEMD_RUNTIME_LIBS)
+    if(NOT _libs)
+        message(WARNING
+            "qlitemd_copy_runtime: no native runtime libraries configured")
+        return()
+    endif()
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${_libs} "$<TARGET_FILE_DIR:${target}>"
+        COMMENT "Copy qlitemd native runtime libraries to ${target}")
+endfunction()
 
 if(QLITEMD_BUILD_QT_WIDGET OR QLITEMD_BUILD_QT_MD_VIEWER)
     if(NOT DEFINED QLITEMD_QT_MAJOR)

@@ -23,6 +23,8 @@ add_subdirectory("${QLITEMD_SOURCE_DIR}" qlitemd)
 
 add_executable(qlitemd_qt_widget_minimal main.cpp)
 target_link_libraries(qlitemd_qt_widget_minimal PRIVATE qlitemd::markdown_view)
+# Copy resvg/ratex/merman runtime libraries next to the executable.
+qlitemd_copy_runtime(qlitemd_qt_widget_minimal)
 
 if(WIN32)
     target_link_libraries(qlitemd_qt_widget_minimal PRIVATE psapi)

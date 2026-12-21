@@ -47,9 +47,18 @@ auto/native/QuickJS at run time. SVG rasterization defaults to resvg; use
 `MarkdownView::SetSvgBackend()` to switch to QtSvg at run time.
 
 A selected native backend's DLL/SO must be next to the host executable at
-runtime, or found through `PATH`/`LD_LIBRARY_PATH`. qlitemd stages the
+runtime, or found through `PATH`/`LD_LIBRARY_PATH`. Call the CMake helper
+after `add_subdirectory(qlitemd)` to copy all native runtime libraries
+(resvg, ratex, merman) beside the host target:
+
+```cmake
+qlitemd_copy_runtime(my_app)
+```
+
+The helper copies the platform native libraries to
+`$<TARGET_FILE_DIR:my_app>` as a POST_BUILD step. qlitemd also stages the
 selected libraries under its own `bin/` directory during the build; the
-host packager is responsible for the final application layout. With
+host packager remains responsible for the final application layout. With
 `qtsvg` and no native formula/Mermaid libraries, no native backend DLL is
 required.
 
@@ -77,6 +86,10 @@ split between them.
 - qlitemd defines the vendored targets `md4c`, `qlitehtml`, `litehtml`,
   `qjs` and `qjsc`. A host that already defines the same target names
   should consume the package in an isolated subproject.
+- When embedded with `add_subdirectory`, qlitemd leaves
+  `CMAKE_MSVC_RUNTIME_LIBRARY` untouched so its targets follow the host's
+  value (or CMake's Debug `/MDd` / Release `/MD` default); standalone builds
+  still default to `/MD`.
 - The widget is a static library in this source-package model; every host
   links its own copy. A shared widget DLL is a separate packaging decision.
 - `MarkdownView` headers and the core headers are intentionally
