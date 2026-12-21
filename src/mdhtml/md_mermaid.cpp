@@ -459,6 +459,13 @@ class MdMermaidNative {
 
   const std::string& Version() const { return version; }
 
+  MdEngineStatus Status() const {
+    MdEngineStatus status;
+    status.loaded = loaded;
+    status.permanently_failed = permanently_failed;
+    return status;
+  }
+
  private:
   static MermanNativeStatus MeasureTextCallback(
       const MermanNativeTextMeasureRequest* request,
@@ -668,6 +675,16 @@ class MdMermaidJs {
 
   void SetInterruptFlag(std::atomic<bool>* flag) {
     runtime.SetInterruptFlag(flag);
+  }
+
+  MdEngineStatus Status() const {
+    const MdJsEngineStatus js = runtime.status();
+    MdEngineStatus status;
+    status.loaded = js.loaded;
+    status.permanently_failed = js.permanently_failed;
+    status.first_load_ms = js.first_load_ms;
+    status.memory_bytes = runtime.memory_bytes();
+    return status;
   }
 
  private:
@@ -1029,6 +1046,41 @@ struct MdMermaidEngine::Impl {
     return ok;
   }
 
+  MdEngineStatus Status() const {
+    MdEngineStatus status;
+    bool native_failed = true;
+    bool js_failed = true;
+    bool any_constructed = false;
+#if defined(QLITEMD_MDHTML_MERMAID_MERMAN)
+    if (native.has_value()) {
+      any_constructed = true;
+      const MdEngineStatus native_status = native->Status();
+      status.loaded = status.loaded || native_status.loaded;
+      native_failed = native_status.permanently_failed;
+    }
+#else
+    native_failed = true;
+#endif
+#if defined(QLITEMD_MDHTML_QUICKJS)
+    if (js.has_value()) {
+      any_constructed = true;
+      const MdEngineStatus js_status = js->Status();
+      status.loaded = status.loaded || js_status.loaded;
+      js_failed = js_status.permanently_failed;
+      if (js_status.first_load_ms > 0 &&
+          (status.first_load_ms == 0 ||
+           js_status.first_load_ms < status.first_load_ms)) {
+        status.first_load_ms = js_status.first_load_ms;
+      }
+      status.memory_bytes += js_status.memory_bytes;
+    }
+#else
+    js_failed = true;
+#endif
+    status.permanently_failed = any_constructed && native_failed && js_failed;
+    return status;
+  }
+
   void SetInterruptFlag(std::atomic<bool>* flag) {
 #if defined(QLITEMD_MDHTML_QUICKJS)
     // Constructing the JS runtime just to set a flag would start the payload
@@ -1067,6 +1119,8 @@ MdMermaidEngine::~MdMermaidEngine() = default;
 void MdMermaidEngine::SetInterruptFlag(std::atomic<bool>* flag) {
   impl_->SetInterruptFlag(flag);
 }
+
+MdEngineStatus MdMermaidEngine::Status() const { return impl_->Status(); }
 
 bool MdMermaidEngine::EnsureLoaded() { return impl_->EnsureLoaded(); }
 

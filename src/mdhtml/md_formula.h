@@ -47,6 +47,8 @@ class MdFormulaEngine {
   // native RaTeX backend is not interruptible and ignores it.
   void SetInterruptFlag(std::atomic<bool>* flag);
 
+  MdEngineStatus Status() const;
+
  private:
   struct Impl;
   std::unique_ptr<Impl> impl_;

@@ -16,14 +16,14 @@ qlitemd has three layers:
    ABI translation unit; it embeds the static core and its static
    dependencies. On ELF platforms those targets are built with
    `POSITION_INDEPENDENT_CODE` so the shared link succeeds.
-3. `src/markdown_view/` is the Qt widget layer. `MarkdownView` embeds
+3. `src/qt_markdown_view/` is the Qt widget layer. `QtMarkdownView` embeds
    qlitehtml in a QWidget, turns core SVG assets into QPixmaps with
    resvg/QtSvg, keeps the persistent PNG cache, and owns navigation,
    selection, zoom, export and image lookup.
 
 The installed SDK contains layers 1 and 2 (`find_package(qlitemd)` →
 `qlitemd::mdhtml`, `qlitemd::mdhtml_c`). The Qt widget is target
-`qlitemd::markdown_view` and is consumed from source with
+`qlitemd::qt_markdown_view` and is consumed from source with
 `add_subdirectory`; release CI ships it as `qlitemd-<version>-qt-src.zip`
 alongside the compiled core SDK. qlitehtml, QuickJS, merman, resvg and md4c
 types stay out of the public core headers so the backend can be replaced
@@ -32,7 +32,7 @@ switch at render time: native RaTeX/merman first, per-item QuickJS fallback.
 `qt_md_viewer` rasterizes with resvg by default, with the legacy QtSvg path
 still selectable.
 
-`examples/avalonia_mdhtml` validates layer 2 from .NET: it P/Invokes the
+`apps/avalonia_md_viewer` validates layer 2 from .NET: it P/Invokes the
 async job API, rasterizes SVG assets with Svg.Skia and displays the HTML with
 LiteHtmlSharp.Avalonia. It is a harness, not a shipped viewer.
 

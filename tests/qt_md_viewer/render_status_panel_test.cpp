@@ -10,7 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "markdown_test_wait.h"
-#include "markdown_view.h"
+#include "qt_markdown_view.h"
 #include "test_i18n_helper.h"
 
 // 渲染状态面板的刷新链路：文档重建后 outlineChanged 触发 RefreshStatus，
@@ -35,7 +35,7 @@ int main(int argc, char** argv) {
 namespace {
 
 TEST(RenderStatusPanelTest, MermaidCountersReachTheStatusLabel) {
-  MarkdownView view;
+  QtMarkdownView view;
   // 关掉磁盘缓存：否则可能直接命中旧条目，renders 仍是 0
   view.SetPersistentRenderCacheEnabled(false);
   RenderStatusPanel panel(&view);
@@ -62,7 +62,7 @@ TEST(RenderStatusPanelTest, DiskCacheHitStillShowsActivity) {
   QTemporaryDir dir;
   ASSERT_TRUE(dir.isValid());
   {
-    MarkdownView warm;
+    QtMarkdownView warm;
     warm.SetRenderCacheDirectory(dir.path());
     RenderWaiter wait(&warm);
     warm.SetContent(
@@ -71,7 +71,7 @@ TEST(RenderStatusPanelTest, DiskCacheHitStillShowsActivity) {
     ASSERT_TRUE(wait.Wait());
   }
 
-  MarkdownView view;
+  QtMarkdownView view;
   view.SetRenderCacheDirectory(dir.path());
   RenderStatusPanel panel(&view);
   RenderWaiter wait(&view);

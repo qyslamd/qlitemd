@@ -1,9 +1,11 @@
 #include "mdhtml_c.h"
 
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <thread>
 
 #include <gtest/gtest.h>
 
@@ -344,6 +346,59 @@ TEST(MdhtmlCApiTest, NullInputsAreSafe) {
   ASSERT_NE(result, nullptr);
   EXPECT_EQ(mdhtml_result_ok(result), 1);
   mdhtml_result_destroy(result);
+  mdhtml_pipeline_destroy(pipeline);
+}
+
+TEST(MdhtmlCApiTest, ServiceStatusAndFingerprintAreAvailable) {
+  mdhtml_pipeline* pipeline = mdhtml_pipeline_create();
+  ASSERT_NE(pipeline, nullptr);
+
+  mdhtml_render_options options;
+  mdhtml_render_options_init(&options);
+  mdhtml_result* result = mdhtml_render(
+      pipeline, "```cpp\nint x = 1;\n```\n\nInline $x^2$.\n", &options);
+  ASSERT_NE(result, nullptr);
+  ASSERT_EQ(mdhtml_result_ok(result), 1) << mdhtml_result_error(result);
+  mdhtml_result_destroy(result);
+
+  mdhtml_service_status status;
+  std::memset(&status, 0, sizeof(status));
+  mdhtml_service_status_init(&status);
+  EXPECT_EQ(status.struct_size, sizeof(status));
+  EXPECT_EQ(status.highlight.struct_size, sizeof(mdhtml_lane_status));
+  EXPECT_EQ(mdhtml_pipeline_status(nullptr, &status), 0);
+  EXPECT_EQ(mdhtml_pipeline_status(pipeline, nullptr), 0);
+  ASSERT_EQ(mdhtml_pipeline_status(pipeline, &status), 1);
+  for (int attempt = 0; attempt < 100 && (status.running_tasks != 0 ||
+                                          status.highlight.loaded != 1);
+       ++attempt) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    ASSERT_EQ(mdhtml_pipeline_status(pipeline, &status), 1);
+  }
+  EXPECT_EQ(status.active_jobs, 0);
+  EXPECT_EQ(status.queued_tasks, 0);
+  EXPECT_EQ(status.running_tasks, 0);
+  EXPECT_GT(status.highlight.workers, 0);
+  EXPECT_EQ(status.highlight.alive + status.highlight.failed,
+            status.highlight.workers);
+  EXPECT_EQ(status.highlight.loaded, 1);
+  EXPECT_GE(status.highlight.first_load_ms, 0);
+  EXPECT_GE(status.highlight.js_memory_bytes, 0);
+  EXPECT_GT(status.formula.workers, 0);
+  EXPECT_GT(status.mermaid.workers, 0);
+
+  const char* fingerprint = mdhtml_build_fingerprint();
+  ASSERT_NE(fingerprint, nullptr);
+  EXPECT_NE(std::strlen(fingerprint), 0u);
+  EXPECT_STREQ(fingerprint, mdhtml_build_fingerprint());
+
+  static_assert(MDHTML_BLOCK_HEADING == 1, "block kind contract");
+  static_assert(MDHTML_ASSET_MERMAID == 1, "asset kind contract");
+  static_assert(MDHTML_ADMONITION_KIND_QUESTION == 9,
+                "admonition kind contract");
+  static_assert(MDHTML_MERMAID_KIND_TIMELINE == 11, "mermaid kind contract");
+  static_assert(MDHTML_INLINE_FOOTNOTE == (1u << 11), "inline flag contract");
+
   mdhtml_pipeline_destroy(pipeline);
 }
 

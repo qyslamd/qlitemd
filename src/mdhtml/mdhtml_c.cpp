@@ -10,7 +10,11 @@
 #include <string_view>
 #include <utility>
 
+#include "md_bytecode.h"
 #include "md_font_metrics.h"
+#include "md_formula.h"
+#include "md_hash.h"
+#include "md_mermaid.h"
 #include "md_pipeline.h"
 
 #ifndef MDHTML_VERSION_STRING
@@ -213,6 +217,94 @@ extern "C" {
 uint32_t mdhtml_abi_version(void) { return MDHTML_ABI_VERSION; }
 
 const char* mdhtml_version_string(void) { return MDHTML_VERSION_STRING; }
+
+const char* mdhtml_build_fingerprint(void) {
+  static const std::string fingerprint = [] {
+    std::string payload;
+    payload += MDHTML_VERSION_STRING;
+    payload.push_back('\n');
+    payload += std::to_string(MDHTML_ABI_VERSION);
+    payload.push_back('\n');
+    auto append_payload = [&](const uint8_t* data, uint32_t size) {
+      payload.append(reinterpret_cast<const char*>(data), size);
+      payload.push_back('\n');
+    };
+    append_payload(md_hl, md_hl_size);
+    append_payload(md_mj, md_mj_size);
+    append_payload(md_mm, md_mm_size);
+    append_payload(md_ds, md_ds_size);
+    append_payload(md_pb, md_pb_size);
+    payload += MdFormulaNativeAvailable() ? "ratex-0.1.15" : "no-ratex";
+    payload.push_back('\n');
+    payload += MdMermaidNativeAvailable() ? "merman" : "no-merman";
+    return "mdhtml:" + MdSha256Hex(payload).substr(0, 16);
+  }();
+  return fingerprint.c_str();
+}
+
+void mdhtml_service_status_init(mdhtml_service_status* status) {
+  if (status == nullptr) {
+    return;
+  }
+  std::memset(status, 0, sizeof(*status));
+  status->struct_size = sizeof(*status);
+  status->highlight.struct_size = sizeof(status->highlight);
+  status->formula.struct_size = sizeof(status->formula);
+  status->mermaid.struct_size = sizeof(status->mermaid);
+}
+
+int mdhtml_pipeline_status(const mdhtml_pipeline* pipeline,
+                           mdhtml_service_status* status) {
+  if (pipeline == nullptr || pipeline->pipeline == nullptr ||
+      status == nullptr || status->struct_size == 0) {
+    return 0;
+  }
+  const MdServiceStatus source = pipeline->pipeline->Status();
+  const std::size_t limit =
+      std::min<std::size_t>(status->struct_size, sizeof(mdhtml_service_status));
+  auto assign = [&](std::size_t offset, auto value) {
+    if (offset + sizeof(value) <= limit) {
+      std::memcpy(reinterpret_cast<char*>(status) + offset, &value,
+                  sizeof(value));
+    }
+  };
+  auto assign_lane = [&](std::size_t base, const MdLaneStatus& lane) {
+    const auto lane_field = [&](std::size_t field_offset, auto value) {
+      const std::size_t offset = base + field_offset;
+      if (offset + sizeof(value) <= limit) {
+        std::memcpy(reinterpret_cast<char*>(status) + offset, &value,
+                    sizeof(value));
+      }
+    };
+    const auto lane_size = static_cast<uint32_t>(sizeof(mdhtml_lane_status));
+    if (base + offsetof(mdhtml_lane_status, struct_size) + sizeof(uint32_t) <=
+        limit) {
+      std::memcpy(reinterpret_cast<char*>(status) + base +
+                      offsetof(mdhtml_lane_status, struct_size),
+                  &lane_size, sizeof(lane_size));
+    }
+    lane_field(offsetof(mdhtml_lane_status, workers), lane.workers);
+    lane_field(offsetof(mdhtml_lane_status, alive), lane.alive);
+    lane_field(offsetof(mdhtml_lane_status, failed), lane.failed);
+    lane_field(offsetof(mdhtml_lane_status, queued), lane.queued);
+    lane_field(offsetof(mdhtml_lane_status, processing), lane.processing);
+    lane_field(offsetof(mdhtml_lane_status, loaded),
+               lane.engine.loaded ? 1 : 0);
+    lane_field(offsetof(mdhtml_lane_status, permanently_failed),
+               lane.engine.permanently_failed ? 1 : 0);
+    lane_field(offsetof(mdhtml_lane_status, first_load_ms),
+               lane.engine.first_load_ms);
+    lane_field(offsetof(mdhtml_lane_status, js_memory_bytes),
+               lane.engine.memory_bytes);
+  };
+  assign(offsetof(mdhtml_service_status, active_jobs), source.active_jobs);
+  assign(offsetof(mdhtml_service_status, queued_tasks), source.queued_tasks);
+  assign(offsetof(mdhtml_service_status, running_tasks), source.running_tasks);
+  assign_lane(offsetof(mdhtml_service_status, highlight), source.highlight);
+  assign_lane(offsetof(mdhtml_service_status, formula), source.formula);
+  assign_lane(offsetof(mdhtml_service_status, mermaid), source.mermaid);
+  return 1;
+}
 
 void mdhtml_font_metrics_init(mdhtml_font_metrics* metrics) {
   if (metrics == nullptr) {

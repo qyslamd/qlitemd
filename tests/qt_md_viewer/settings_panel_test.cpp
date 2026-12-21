@@ -12,7 +12,7 @@
 
 #include <gtest/gtest.h>
 
-#include "markdown_view.h"
+#include "qt_markdown_view.h"
 #include "shell_layout.h"
 
 // 设置对话框的分组布局：左侧分类 + 右侧分页，控件仍按 objectName 可达
@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
 }
 
 TEST(SettingsPanelLayoutTest, HasCategoryNavAndPages) {
-  MarkdownView view;
+  QtMarkdownView view;
   SettingsPanel panel(&view);
 
   auto* categories =
@@ -79,7 +79,7 @@ TEST(ShellLayoutTest, DefaultMetricsKeepThreeColumnsBalanced) {
 }
 
 TEST(SettingsPanelLayoutTest, GeneralPageExposesResetActions) {
-  MarkdownView view;
+  QtMarkdownView view;
   SettingsPanel panel(&view);
   auto* layout_button =
       panel.findChild<QPushButton*>(QStringLiteral("resetLayoutButton"));
@@ -99,7 +99,7 @@ TEST(SettingsPanelLayoutTest, GeneralPageExposesResetActions) {
 
 TEST(RenderSettingsPanelLayoutTest, SurvivesViewDestruction) {
   // 关闭标签会销毁视图；面板持有 QPointer，槽里必须安全空转
-  auto* view = new MarkdownView();
+  auto* view = new QtMarkdownView();
   SettingsPanel panel(view);
   delete view;
 

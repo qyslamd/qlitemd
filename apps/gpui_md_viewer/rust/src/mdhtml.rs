@@ -205,7 +205,7 @@ fn core_candidates() -> Vec<PathBuf> {
     }
     let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     candidates.push(manifest.join("../../../build_core_x64/bin/qlitemd_mdhtml_c.dll"));
-    candidates.push(manifest.join("../../../examples/avalonia_mdhtml/bin/x64/Release/net10.0/qlitemd_mdhtml_c.dll"));
+    candidates.push(manifest.join("../../../apps/avalonia_md_viewer/bin/x64/Release/net10.0/qlitemd_mdhtml_c.dll"));
     candidates.push(manifest.join("../bin/qlitemd_mdhtml_c.dll"));
     candidates
 }

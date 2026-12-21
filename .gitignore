@@ -20,8 +20,8 @@ CMakeUserPresets.json
 __pycache__/
 *.pyc
 # .NET build output for the Avalonia validation harness.
-examples/avalonia_mdhtml/bin/
-examples/avalonia_mdhtml/obj/
+apps/avalonia_md_viewer/bin/
+apps/avalonia_md_viewer/obj/
 # CodeGraph local index; never part of the library.
 .codegraph/
 # Local conversation memory; never part of the library.
@@ -29,3 +29,8 @@ docs/memory/
 .cache/
 # Rust GPUI app build output.
 apps/gpui_md_viewer/rust/target/
+# Third-party source archives are extracted during CMake configure.
+3rdparty/md4c-0.6.0/
+3rdparty/litehtml-0.10/
+3rdparty/qlitehtml-180e3eb/
+3rdparty/*.qlitemd-extracting/

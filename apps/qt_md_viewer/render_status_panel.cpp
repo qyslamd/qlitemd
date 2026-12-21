@@ -38,7 +38,7 @@
 
 #include "markdown_render_context.h"
 #include "markdown_types.h"
-#include "markdown_view.h"
+#include "qt_markdown_view.h"
 
 namespace {
 
@@ -408,7 +408,7 @@ class StatusPill final : public QWidget {
   Tone tone_ = Tone::kMuted;
 };
 
-RenderStatusPanel::RenderStatusPanel(MarkdownView* view, QWidget* parent)
+RenderStatusPanel::RenderStatusPanel(QtMarkdownView* view, QWidget* parent)
     : QWidget(parent), view_(view) {
   setObjectName(QStringLiteral("renderStatusPanel"));
   initUi();
@@ -856,11 +856,11 @@ void RenderStatusPanel::ConnectViewSignals() {
     return;
   }
   // 文档重建（含主题/开关切换）都会更新计数，顺手刷新
-  connect(view_.data(), &MarkdownView::outlineChanged, this,
+  connect(view_.data(), &QtMarkdownView::outlineChanged, this,
           &RenderStatusPanel::RefreshStatus);
-  connect(view_.data(), &MarkdownView::renderStatusChanged, this,
+  connect(view_.data(), &QtMarkdownView::renderStatusChanged, this,
           &RenderStatusPanel::RefreshStatus);
-  connect(view_.data(), &MarkdownView::renderProgress, this,
+  connect(view_.data(), &QtMarkdownView::renderProgress, this,
           [this](quint64 request_id, int completed, int total, int in_flight) {
             progress_request_ = request_id;
             progress_completed_ = completed;
@@ -868,19 +868,19 @@ void RenderStatusPanel::ConnectViewSignals() {
             progress_in_flight_ = in_flight;
             RefreshStatus();
           });
-  connect(view_.data(), &MarkdownView::renderFinished, this,
+  connect(view_.data(), &QtMarkdownView::renderFinished, this,
           [this](quint64 request_id) {
             finished_request_ = request_id;
             progress_in_flight_ = 0;
             RefreshStatus();
           });
-  connect(view_.data(), &MarkdownView::zoomChanged, this,
+  connect(view_.data(), &QtMarkdownView::zoomChanged, this,
           &RenderStatusPanel::RefreshStatus);
-  connect(view_.data(), &MarkdownView::viewportScrolled, this,
+  connect(view_.data(), &QtMarkdownView::viewportScrolled, this,
           &RenderStatusPanel::RefreshStatus);
 }
 
-void RenderStatusPanel::SetView(MarkdownView* view) {
+void RenderStatusPanel::SetView(QtMarkdownView* view) {
   if (view == view_) {
     return;
   }

@@ -9,7 +9,7 @@
 class ExExpander;
 class ExProgressRing;
 class HitBar;
-class MarkdownView;
+class QtMarkdownView;
 class QLabel;
 class QProgressBar;
 class QPushButton;
@@ -23,10 +23,10 @@ class RenderStatusPanel : public QWidget {
   Q_OBJECT
 
  public:
-  explicit RenderStatusPanel(MarkdownView* view, QWidget* parent = nullptr);
+  explicit RenderStatusPanel(QtMarkdownView* view, QWidget* parent = nullptr);
 
   // 切标签时改绑到新的活动视图并刷新
-  void SetView(MarkdownView* view);
+  void SetView(QtMarkdownView* view);
 
  signals:
   void statusMessage(const QString& message);
@@ -53,7 +53,7 @@ class RenderStatusPanel : public QWidget {
   void TrackGroup(ExExpander* group);
 
   // 视图可能随标签关闭而销毁；QPointer 自动置空，刷新时再判空
-  QPointer<MarkdownView> view_;
+  QPointer<QtMarkdownView> view_;
   QWidget* scroll_body_ = nullptr;
   QVBoxLayout* scroll_body_layout_ = nullptr;
   QPushButton* refresh_button_ = nullptr;

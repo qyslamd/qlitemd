@@ -94,6 +94,16 @@ void MdHighlightEngine::SetInterruptFlag(std::atomic<bool>* flag) {
   impl_->runtime.SetInterruptFlag(flag);
 }
 
+MdEngineStatus MdHighlightEngine::Status() const {
+  const MdJsEngineStatus js = impl_->runtime.status();
+  MdEngineStatus status;
+  status.loaded = js.loaded;
+  status.permanently_failed = js.permanently_failed;
+  status.first_load_ms = js.first_load_ms;
+  status.memory_bytes = impl_->runtime.memory_bytes();
+  return status;
+}
+
 std::string MdHighlightCode(std::string_view code, std::string_view language,
                             MdHighlightEngine* engine) {
   if (code.empty()) {

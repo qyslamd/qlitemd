@@ -24,7 +24,7 @@ add_unit_test(
             ${VIEWER_DIR}/md_viewer_settings.cpp
             ${VIEWER_DIR}/md_viewer_settings.h
     INCLUDES ${VIEWER_DIR}
-             ${PROJECT_SOURCE_DIR}/src/markdown_view
+             ${PROJECT_SOURCE_DIR}/src/qt_markdown_view
     QT_MODULES Core Gui
     LABELS MARKDOWN
     NO_GTEST_MAIN
@@ -36,7 +36,7 @@ add_unit_test(
             ${VIEWER_DIR}/markdown_outline_widget.cpp
             ${VIEWER_DIR}/markdown_outline_widget.h
     INCLUDES ${VIEWER_DIR}
-             ${PROJECT_SOURCE_DIR}/src/markdown_view
+             ${PROJECT_SOURCE_DIR}/src/qt_markdown_view
     QT_MODULES Widgets Test
     LABELS MARKDOWN
     NO_GTEST_MAIN
@@ -95,7 +95,7 @@ add_unit_test(
             ${VIEWER_DIR}/md_viewer_settings.cpp
             ${VIEWER_DIR}/md_viewer_settings.h
     INCLUDES ${VIEWER_DIR}
-             ${PROJECT_SOURCE_DIR}/src/markdown_view
+             ${PROJECT_SOURCE_DIR}/src/qt_markdown_view
              ${PROJECT_SOURCE_DIR}/3rdparty/fluentui/fluentui3style
     QT_MODULES Widgets Gui Test
     LABELS MARKDOWN
@@ -110,7 +110,7 @@ add_unit_test(
             ${VIEWER_DIR}/md_viewer_settings.cpp
             ${VIEWER_DIR}/md_viewer_settings.h
     INCLUDES ${VIEWER_DIR}
-             ${PROJECT_SOURCE_DIR}/src/markdown_view
+             ${PROJECT_SOURCE_DIR}/src/qt_markdown_view
     QT_MODULES Core Gui
     LABELS MARKDOWN
     NO_GTEST_MAIN
@@ -124,7 +124,7 @@ add_unit_test(
             ${VIEWER_DIR}/md_viewer_settings.cpp
             ${VIEWER_DIR}/md_viewer_settings.h
     INCLUDES ${VIEWER_DIR}
-             ${PROJECT_SOURCE_DIR}/src/markdown_view
+             ${PROJECT_SOURCE_DIR}/src/qt_markdown_view
     QT_MODULES Core Gui
     LABELS MARKDOWN
     NO_GTEST_MAIN
@@ -140,7 +140,7 @@ add_unit_test(
             ${VIEWER_DIR}/md_viewer_settings.cpp
             ${VIEWER_DIR}/md_viewer_settings.h
     INCLUDES ${VIEWER_DIR}
-             ${PROJECT_SOURCE_DIR}/src/markdown_view
+             ${PROJECT_SOURCE_DIR}/src/qt_markdown_view
     QT_MODULES Core Gui
     LABELS MARKDOWN
     NO_GTEST_MAIN
@@ -307,7 +307,7 @@ add_unit_test(
             ${VIEWER_DIR}/settings_panel.cpp
             ${VIEWER_DIR}/settings_panel.h
     INCLUDES ${VIEWER_DIR}
-    LIBS qlitemd::markdown_view
+    LIBS qlitemd::qt_markdown_view
     QT_MODULES Widgets Test
     LABELS MARKDOWN
     NO_GTEST_MAIN
@@ -322,7 +322,7 @@ if(TARGET ExWidgets::ExWidgets)
                 ${VIEWER_DIR}/render_status_panel.cpp
         INCLUDES ${VIEWER_DIR}
                  ${PROJECT_SOURCE_DIR}/tests/support
-        LIBS qlitemd::markdown_view ExWidgets::ExWidgets
+        LIBS qlitemd::qt_markdown_view ExWidgets::ExWidgets
         QT_MODULES Widgets Test
         LABELS MARKDOWN
         NO_GTEST_MAIN

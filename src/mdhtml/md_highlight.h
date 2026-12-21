@@ -6,6 +6,8 @@
 #include <string>
 #include <string_view>
 
+#include "md_types.h"
+
 // Qt-free syntax highlighting: highlight.js runs inside the per-worker
 // QuickJS runtime (the same bytecode payload pipeline as MathJax) and returns
 // HTML spans carrying the short CSS class names used by the themes
@@ -26,6 +28,7 @@ class MdHighlightEngine {
   MdHighlightEngine& operator=(MdHighlightEngine&&) = delete;
 
   bool EnsureLoaded();
+  MdEngineStatus Status() const;
 
   // Interrupts a running highlight call; the flag is owned by the caller and
   // must outlive the engine. Pass nullptr to clear.

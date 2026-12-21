@@ -148,8 +148,10 @@ class MdTaskLane {
       : capacity_(std::max<std::size_t>(1, capacity)) {
     workers = std::max<std::size_t>(1, workers);
     for (std::size_t i = 0; i < workers; ++i) {
+      auto slot = std::make_shared<WorkerSlot>();
+      worker_slots_.push_back(slot);
       threads_.push_back(std::make_unique<MdWorkerThread>(
-          [this, factory] { WorkerLoop(factory); }, stack_bytes));
+          [this, factory, slot] { WorkerLoop(factory, slot); }, stack_bytes));
     }
   }
 
@@ -183,9 +185,57 @@ class MdTaskLane {
   int Queued() const { return queued_.load(std::memory_order_relaxed); }
   int Running() const { return running_.load(std::memory_order_relaxed); }
 
+  MdLaneStatus Status() const {
+    MdLaneStatus status;
+    status.workers = static_cast<int>(worker_slots_.size());
+    int failed = 0;
+    bool loaded = false;
+    int64_t first_load = 0;
+    int64_t memory = 0;
+    for (const std::shared_ptr<WorkerSlot>& slot : worker_slots_) {
+      MdEngineStatus engine;
+      {
+        std::lock_guard<std::mutex> lock(slot->mutex);
+        engine = slot->status;
+      }
+      if (engine.permanently_failed) {
+        ++failed;
+      }
+      loaded = loaded || engine.loaded;
+      if (engine.first_load_ms > 0 &&
+          (first_load == 0 || engine.first_load_ms < first_load)) {
+        first_load = engine.first_load_ms;
+      }
+      memory += engine.memory_bytes;
+    }
+    status.failed = failed;
+    status.alive = status.workers - failed;
+    status.queued = Queued();
+    status.processing = Running();
+    status.engine.loaded = loaded;
+    status.engine.permanently_failed =
+        status.workers > 0 && failed == status.workers;
+    status.engine.first_load_ms = first_load;
+    status.engine.memory_bytes = memory;
+    return status;
+  }
+
  private:
-  void WorkerLoop(const Factory& factory) {
+  struct WorkerSlot {
+    mutable std::mutex mutex;
+    MdEngineStatus status;
+  };
+
+  static void StoreStatus(const std::shared_ptr<WorkerSlot>& slot,
+                          const MdEngineStatus& status) {
+    std::lock_guard<std::mutex> lock(slot->mutex);
+    slot->status = status;
+  }
+
+  void WorkerLoop(const Factory& factory,
+                  const std::shared_ptr<WorkerSlot>& slot) {
     std::unique_ptr<Engine> engine = factory();
+    StoreStatus(slot, engine->Status());
     for (;;) {
       Work work;
       {
@@ -201,6 +251,7 @@ class MdTaskLane {
       }
       space_cv_.notify_one();
       work(*engine);
+      StoreStatus(slot, engine->Status());
       --running_;
     }
   }
@@ -212,6 +263,7 @@ class MdTaskLane {
   const std::size_t capacity_;
   bool stop_ = false;
   std::vector<std::unique_ptr<MdWorkerThread>> threads_;
+  std::vector<std::shared_ptr<WorkerSlot>> worker_slots_;
   std::atomic<int> queued_{0};
   std::atomic<int> running_{0};
 };
@@ -739,11 +791,12 @@ void MdHtmlPipeline::CancelAll() {
 MdServiceStatus MdHtmlPipeline::Status() const {
   MdServiceStatus status;
   status.active_jobs = impl_->runtime->active_jobs.load();
-  status.queued_tasks = impl_->runtime->highlight.Queued() +
-                        impl_->runtime->formula.Queued() +
-                        impl_->runtime->mermaid.Queued();
-  status.running_tasks = impl_->runtime->highlight.Running() +
-                         impl_->runtime->formula.Running() +
-                         impl_->runtime->mermaid.Running();
+  status.highlight = impl_->runtime->highlight.Status();
+  status.formula = impl_->runtime->formula.Status();
+  status.mermaid = impl_->runtime->mermaid.Status();
+  status.queued_tasks =
+      status.highlight.queued + status.formula.queued + status.mermaid.queued;
+  status.running_tasks = status.highlight.processing +
+                         status.formula.processing + status.mermaid.processing;
   return status;
 }

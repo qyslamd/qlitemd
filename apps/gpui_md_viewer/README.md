@@ -36,7 +36,7 @@ run.bat D:\some\workspace
 
 `bridge.rs` 按 `LITEHTML_BRIDGE_DLL` → `rust/../build` 查找
 `qlitemd_litehtml_c.dll`；`mdhtml.rs` 按 `QLITEMD_MDHTML_DLL` →
-`build_core_x64/bin` → 旧示例目录查找核心 DLL。
+`build_core_x64/bin` → apps/avalonia_md_viewer查找核心 DLL。
 
 ## 已复刻
 

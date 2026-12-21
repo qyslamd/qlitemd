@@ -130,6 +130,10 @@ set_target_properties(qlitemd_mdhtml_c PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin"
     ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/lib"
 )
+if(UNIX AND NOT APPLE)
+    set_target_properties(qlitemd_mdhtml_c PROPERTIES
+        INSTALL_RPATH "$ORIGIN")
+endif()
 if(TARGET qlitemd_runtime_dlls)
     add_dependencies(qlitemd_mdhtml_c qlitemd_runtime_dlls)
 endif()

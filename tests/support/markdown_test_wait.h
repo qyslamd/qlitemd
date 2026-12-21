@@ -4,13 +4,13 @@
 #include <QSignalSpy>
 #include <QTest>
 
-#include "markdown_view.h"
+#include "qt_markdown_view.h"
 
 // 必须先构造 waiter 再触发渲染，否则缓存命中/空文档的同步提交信号会漏掉
 class RenderWaiter {
  public:
-  explicit RenderWaiter(MarkdownView* view)
-      : spy_(view, &MarkdownView::renderFinished) {}
+  explicit RenderWaiter(QtMarkdownView* view)
+      : spy_(view, &QtMarkdownView::renderFinished) {}
 
   bool Wait(int timeout_ms = 60000) {
     if (spy_.count() > 0) {

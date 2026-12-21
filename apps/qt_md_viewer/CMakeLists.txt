@@ -127,7 +127,7 @@ if(WIN32)
 endif()
 
 target_link_libraries(${TARGET_NAME} PRIVATE
-    qlitemd::markdown_view
+    qlitemd::qt_markdown_view
     FluentUI3Style
     Frameless
     ExWidgets::ExWidgets

@@ -1,0 +1,9 @@
+<RCC>
+    <qresource prefix="/markdown">
+        <!-- 主题样式表。markdown_default.css 是旧别名，指向 Light，保持既有
+             调用点（测试、诊断脚本）可读 -->
+        <file alias="markdown_default.css">resources/themes/light.css</file>
+        <file alias="themes/light.css">resources/themes/light.css</file>
+        <file alias="themes/dark.css">resources/themes/dark.css</file>
+    </qresource>
+</RCC>

@@ -69,8 +69,8 @@ through `mdhtml_result_front_matter_*`.
 
 The installed SDK is the zero-Qt `mdhtml` core: parsing and assembly on a
 coordinator thread, highlight/formula/Mermaid on three worker lanes, and
-SVG-only assets. The Qt widget (`MarkdownView`, qlitehtml, resvg/QtSvg
-rasterization) lives in [`src/markdown_view`](src/markdown_view) and is
+SVG-only assets. The Qt widget (`QtMarkdownView`, qlitehtml, resvg/QtSvg
+rasterization) lives in [`src/qt_markdown_view`](src/qt_markdown_view) and is
 consumed from source, so the consumer owns the Qt version and compiler:
 
 ```cmake
@@ -78,7 +78,7 @@ set(QLITEMD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(QLITEMD_BUILD_QT_MD_VIEWER OFF CACHE BOOL "" FORCE)
 set(QLITEMD_INSTALL OFF CACHE BOOL "" FORCE)
 add_subdirectory(path/to/qlitemd)
-target_link_libraries(myapp PRIVATE qlitemd::markdown_view)
+target_link_libraries(myapp PRIVATE qlitemd::qt_markdown_view)
 ```
 
 Release assets include `qlitemd-<version>-qt-src.zip` with the core and
@@ -90,9 +90,9 @@ When embedding, qlitemd defines the vendored targets `md4c`, `qlitehtml`,
 names should consume the source package in an isolated subproject.
 
 See [`docs/qt-widget.md`](docs/qt-widget.md) for the widget integration
-details. [`examples/qt_widget_minimal`](examples/qt_widget_minimal) is the
+details. [`tests/qt_markdown_view_consumer`](tests/qt_markdown_view_consumer) is the
 `add_subdirectory` smoke example. A standalone zero-Qt console example is in
-[`examples/minimal`](examples/minimal); it builds against an installed SDK.
+[`tests/sdk_consumer`](tests/sdk_consumer); it builds against an installed SDK.
 
 ## Features
 
@@ -257,7 +257,7 @@ Mermaid pick `auto`, `native` or `quickjs` at run time through
 `MdRenderOptions::formula_backend` and `mermaid_backend` (C ABI: the same
 fields); `auto` tries the native backend first and retries a failed formula
 or diagram with QuickJS. SVG rasterization defaults to resvg and can be
-switched to QtSvg at run time via `MarkdownView::SetSvgBackend()` (persisted
+switched to QtSvg at run time via `QtMarkdownView::SetSvgBackend()` (persisted
 in qt_md_viewer's settings).
 
 The native backends are distributed as prebuilt DLLs under
@@ -351,13 +351,13 @@ integration for host-side policy such as link handling and settings.
 ## Layout
 
 - `src/mdhtml/` — the zero-Qt core library (`qlitemd_mdhtml`)
-- `src/markdown_view/` — the Qt widget component (`qlitemd::markdown_view`)
+- `src/qt_markdown_view/` — the Qt widget component (`qlitemd::qt_markdown_view`)
 - `resources/` — theme CSS and JS payloads for the QuickJS Mermaid/formula paths;
   `resources/licenses/` holds the license texts for those payloads
 - `apps/qt_md_viewer/` — the FluentUI application
-- `examples/qt_widget_minimal/` — add_subdirectory consumer smoke example
-- `examples/minimal/` — zero-Qt console example for an installed SDK
-- `examples/avalonia_mdhtml/` — .NET 10/Avalonia validation harness for the shared C ABI
+- `tests/qt_markdown_view_consumer/` — add_subdirectory consumer smoke example
+- `tests/sdk_consumer/` — zero-Qt console example for an installed SDK
+- `apps/avalonia_md_viewer/` — .NET 10/Avalonia validation harness for the shared C ABI
 - `tests/mdhtml/` — headless core GoogleTest suite
 - `tests/markdown_view/` — headless widget GoogleTest suite
 - `tests/qt_md_viewer/` — headless tests for the example's tree/search/bookmark modules

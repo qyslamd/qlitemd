@@ -2,7 +2,7 @@
 #include "md_viewer_window.h"
 
 // Must precede windows.h: winuser.h defines FindText as FindTextA/W.
-#include "markdown_view.h"
+#include "qt_markdown_view.h"
 
 #include "markdown_render_context.h"
 
@@ -74,7 +74,7 @@
 
 #ifdef Q_OS_WIN
 #include <windows.h>
-// winuser.h maps FindText to FindTextA/W; MarkdownView's method is not that.
+// winuser.h maps FindText to FindTextA/W; QtMarkdownView's method is not that.
 #undef FindText
 #endif
 // clang-format on
@@ -293,7 +293,7 @@ QVariant MdViewerWindow::TabSettingsForTest(const QVariant& index) const {
       tabs_[i]->view == nullptr) {
     return QVariant();
   }
-  MarkdownView* view = tabs_[i]->view;
+  QtMarkdownView* view = tabs_[i]->view;
   QVariantMap state;
   state.insert(QStringLiteral("code_line_numbers"), view->code_line_numbers());
   state.insert(QStringLiteral("formula_rendering"),
@@ -350,7 +350,7 @@ DocumentTab* MdViewerWindow::CurrentTab() const {
   return tabs_[active_tab_].get();
 }
 
-MarkdownView* MdViewerWindow::CurrentView() const {
+QtMarkdownView* MdViewerWindow::CurrentView() const {
   DocumentTab* tab = CurrentTab();
   return tab != nullptr ? tab->view : nullptr;
 }
@@ -374,7 +374,7 @@ int MdViewerWindow::FindTabIndex(const QString& path) const {
 
 DocumentTab* MdViewerWindow::CreateDocumentTab() {
   auto tab = std::make_unique<DocumentTab>();
-  auto* view = new MarkdownView();
+  auto* view = new QtMarkdownView();
   tab->view = view;
   tab->page = std::make_unique<ReaderPage>(view, pages_);
   pages_->addWidget(tab->page.get());
@@ -431,7 +431,7 @@ void MdViewerWindow::ApplyGlobalSettings(DocumentTab* tab) {
   if (tab == nullptr || tab->view == nullptr || settings_ == nullptr) {
     return;
   }
-  MarkdownView* view = tab->view;
+  QtMarkdownView* view = tab->view;
   view->SetTheme(settings_->dark_theme ? MarkdownTheme::Dark
                                        : MarkdownTheme::Light);
   view->SetCodeLineNumbers(settings_->code_line_numbers);
@@ -454,17 +454,17 @@ void MdViewerWindow::ApplyGlobalSettings(DocumentTab* tab) {
 }
 
 void MdViewerWindow::ConnectTabSignals(DocumentTab* tab) {
-  MarkdownView* view = tab->view;
+  QtMarkdownView* view = tab->view;
   if (view == nullptr) {
     return;
   }
-  connect(view, &MarkdownView::outlineChanged, this, [this, tab] {
+  connect(view, &QtMarkdownView::outlineChanged, this, [this, tab] {
     tab->outline = tab->view->outline();
     if (tab == CurrentTab()) {
       outline_->SetHeadings(tab->outline);
     }
   });
-  connect(view, &MarkdownView::zoomChanged, this, [this, tab](qreal factor) {
+  connect(view, &QtMarkdownView::zoomChanged, this, [this, tab](qreal factor) {
     tab->zoom_percent = qRound(factor * 100.0);
     if (tab != CurrentTab()) {
       return;
@@ -474,18 +474,18 @@ void MdViewerWindow::ConnectTabSignals(DocumentTab* tab) {
     QTimer::singleShot(250, this,
                        &MdViewerWindow::ScheduleReadingProgressRefresh);
   });
-  connect(view, &MarkdownView::renderStatusChanged, this, [this, tab] {
+  connect(view, &QtMarkdownView::renderStatusChanged, this, [this, tab] {
     if (tab == CurrentTab()) {
       ReportRenderStatus();
     }
   });
-  connect(view, &MarkdownView::documentReloaded, this, [this, tab] {
+  connect(view, &QtMarkdownView::documentReloaded, this, [this, tab] {
     if (tab == CurrentTab()) {
       statusBar()->showMessage(tr("File updated, reloaded"), 3000);
     }
   });
   connect(
-      view, &MarkdownView::renderProgress, this,
+      view, &QtMarkdownView::renderProgress, this,
       [this, tab](quint64 request_id, int completed, int total, int in_flight) {
         Q_UNUSED(in_flight);
         tab->render_request = request_id;
@@ -502,7 +502,7 @@ void MdViewerWindow::ConnectTabSignals(DocumentTab* tab) {
           render_progress_->hide();
         }
       });
-  connect(view, &MarkdownView::renderFinished, this,
+  connect(view, &QtMarkdownView::renderFinished, this,
           [this, tab, view](quint64) {
             tab->render_request = 0;
             SetTabLoading(tab, false);
@@ -544,24 +544,24 @@ void MdViewerWindow::ConnectTabSignals(DocumentTab* tab) {
             UpdateReadingProgress(view->ScrollPosition());
             UpdateReadingTime();
           });
-  connect(view, &MarkdownView::codeCopied, this, [this, tab] {
+  connect(view, &QtMarkdownView::codeCopied, this, [this, tab] {
     if (tab == CurrentTab()) {
       statusBar()->showMessage(tr("Code block copied"), 2000);
     }
   });
-  connect(view, &MarkdownView::imageClicked, this,
+  connect(view, &QtMarkdownView::imageClicked, this,
           [this, tab](const QUrl& url) {
             if (tab == CurrentTab()) {
               OpenImage(url);
             }
           });
-  connect(view, &MarkdownView::imageContextMenuRequested, this,
+  connect(view, &QtMarkdownView::imageContextMenuRequested, this,
           [this, tab](const QPoint& pos, const QUrl& url) {
             if (tab == CurrentTab()) {
               ShowImageContextMenu(pos, url);
             }
           });
-  connect(view, &MarkdownView::resourceLoadFailed, this,
+  connect(view, &QtMarkdownView::resourceLoadFailed, this,
           [this, tab](const QUrl& url) {
             if (tab != CurrentTab()) {
               return;
@@ -572,7 +572,7 @@ void MdViewerWindow::ConnectTabSignals(DocumentTab* tab) {
             statusBar()->showMessage(tr("Image failed to load: %1").arg(label),
                                      5000);
           });
-  connect(view, &MarkdownView::viewportScrolled, this,
+  connect(view, &QtMarkdownView::viewportScrolled, this,
           [this, tab, view](int y) {
             if (tab != CurrentTab()) {
               return;
@@ -592,7 +592,7 @@ void MdViewerWindow::ConnectTabSignals(DocumentTab* tab) {
             outline_->SetCurrentAnchor(current);
             UpdateReadingProgress(y);
           });
-  connect(view, &MarkdownView::loadFailed, this,
+  connect(view, &QtMarkdownView::loadFailed, this,
           [this, tab](const QString& path, const QString& reason) {
             SetTabLoading(tab, false);
             if (tab != CurrentTab()) {
@@ -604,7 +604,7 @@ void MdViewerWindow::ConnectTabSignals(DocumentTab* tab) {
                 5000);
           });
   connect(
-      view, &MarkdownView::linkClicked, this,
+      view, &QtMarkdownView::linkClicked, this,
       [this, tab, view](const QUrl& url) {
         if (tab != CurrentTab()) {
           return;
@@ -647,7 +647,7 @@ void MdViewerWindow::CaptureGlobalSettings(DocumentTab* tab) {
   if (tab == nullptr || tab->view == nullptr || settings_ == nullptr) {
     return;
   }
-  MarkdownView* view = tab->view;
+  QtMarkdownView* view = tab->view;
   settings_->dark_theme = view->theme() == MarkdownTheme::Dark;
   settings_->code_line_numbers = view->code_line_numbers();
   settings_->admonition_mode = view->admonition_mode();
@@ -1012,7 +1012,7 @@ void MdViewerWindow::initUi() {
 
   // 欢迎标签：不是文档，但保留一个空视图给设置/状态面板做初始绑定
   auto welcome_tab = std::make_unique<DocumentTab>();
-  welcome_tab->view = new MarkdownView(pages_);
+  welcome_tab->view = new QtMarkdownView(pages_);
   welcome_tab->view->hide();
   ApplyGlobalSettings(welcome_tab.get());
   tabs_.push_back(std::move(welcome_tab));
@@ -1229,7 +1229,7 @@ void MdViewerWindow::initUi() {
   actions_.forward->setShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+Right")));
   actions_.forward->setToolTip(tr("Forward (Ctrl+Alt+→)"));
 
-  // 缩放快捷键由 MarkdownView 内部持有，这里的按钮不再重复注册快捷键
+  // 缩放快捷键由 QtMarkdownView 内部持有，这里的按钮不再重复注册快捷键
   actions_.zoom_out = new QAction(QStringLiteral("−"), this);
   actions_.zoom_out->setObjectName(QStringLiteral("zoomOutAction"));
   actions_.zoom_out->setIcon(
@@ -2327,7 +2327,7 @@ void MdViewerWindow::ApplyTheme(MarkdownTheme theme) {
   if (settings_ != nullptr) {
     settings_->dark_theme = dark;
   }
-  MarkdownView* active = CurrentView();
+  QtMarkdownView* active = CurrentView();
   const bool theme_changed = active != nullptr && active->theme() != theme;
   for (const auto& tab : tabs_) {
     if (tab->view != nullptr) {
@@ -2489,7 +2489,7 @@ void MdViewerWindow::RefreshChromePalette() {
   apply_palette(outline_column_, app_palette);
 }
 
-void MdViewerWindow::ApplyReadingChromeTo(MarkdownView* view) {
+void MdViewerWindow::ApplyReadingChromeTo(QtMarkdownView* view) {
   if (view == nullptr || settings_ == nullptr) {
     return;
   }
@@ -3313,7 +3313,7 @@ void MdViewerWindow::UpdateOutlineVisibility() {
 }
 
 void MdViewerWindow::FindInDocument(const QString& query, bool backward) {
-  MarkdownView* view = CurrentView();
+  QtMarkdownView* view = CurrentView();
   if (view == nullptr || query.isEmpty()) {
     ClearFindCount();
     return;
@@ -3332,8 +3332,8 @@ void MdViewerWindow::FindInDocument(const QString& query, bool backward) {
   bool wrapped = false;
   int match_index = -1;
   int match_count = 0;
-  const MarkdownView::FindFlags flags =
-      backward ? MarkdownView::FindBackward : MarkdownView::FindNoFlag;
+  const QtMarkdownView::FindFlags flags =
+      backward ? QtMarkdownView::FindBackward : QtMarkdownView::FindNoFlag;
   if (!view->FindText(query, flags, &wrapped, /*incremental=*/false,
                       &match_index, &match_count)) {
     UpdateFindCount(-1, 0);
@@ -3440,7 +3440,7 @@ void MdViewerWindow::JumpToSearchHit(int ordinal, const QString& query) {
   CurrentView()->SetScrollPosition(0);
   bool wrapped = false;
   for (int i = 0; i <= ordinal; ++i) {
-    if (!CurrentView()->FindText(query, MarkdownView::FindNoFlag, &wrapped,
+    if (!CurrentView()->FindText(query, QtMarkdownView::FindNoFlag, &wrapped,
                                  /*incremental=*/false)) {
       statusBar()->showMessage(tr("Cannot locate the hit precisely; stopped at "
                                   "the top of the document"),
@@ -3625,7 +3625,7 @@ void MdViewerWindow::ExportPdf() {
     path += QStringLiteral(".pdf");
   }
 
-  // 分页与 print 媒体重排都在控件里（见 MarkdownView::Print 的注释）
+  // 分页与 print 媒体重排都在控件里（见 QtMarkdownView::Print 的注释）
   if (CurrentView()->is_rendering()) {
     statusBar()->showMessage(
         tr("Document is still rendering; try export again later"), 3000);

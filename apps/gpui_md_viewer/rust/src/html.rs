@@ -4,8 +4,8 @@ use base64::Engine as _;
 
 use crate::mdhtml::RenderResult;
 
-const LIGHT_CSS: &str = include_str!("../../../../resources/themes/light.css");
-const DARK_CSS: &str = include_str!("../../../../resources/themes/dark.css");
+const LIGHT_CSS: &str = include_str!("../resources/themes/light.css");
+const DARK_CSS: &str = include_str!("../resources/themes/dark.css");
 const VIEWER_LIGHT_CSS: &str =
     include_str!("../../../qt_md_viewer/resources/themes/viewer-light.css");
 const VIEWER_DARK_CSS: &str =

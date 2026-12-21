@@ -79,10 +79,22 @@ struct MdPipelineOptions {
   std::size_t worker_stack_bytes = 32u * 1024u * 1024u;
 };
 
+struct MdLaneStatus {
+  int workers = 0;
+  int alive = 0;
+  int failed = 0;
+  int queued = 0;
+  int processing = 0;
+  MdEngineStatus engine;
+};
+
 struct MdServiceStatus {
   int active_jobs = 0;
   int queued_tasks = 0;
   int running_tasks = 0;
+  MdLaneStatus highlight;
+  MdLaneStatus formula;
+  MdLaneStatus mermaid;
 };
 
 // Parse and assemble run on a per-job coordinator thread; highlight,

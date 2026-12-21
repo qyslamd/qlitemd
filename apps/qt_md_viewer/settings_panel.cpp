@@ -19,7 +19,7 @@
 
 #include "markdown_render_context.h"
 #include "markdown_types.h"
-#include "markdown_view.h"
+#include "qt_markdown_view.h"
 
 namespace {
 
@@ -114,7 +114,7 @@ void AddPage(QListWidget* list, QStackedWidget* stack, const QString& name,
 
 }  // namespace
 
-SettingsPanel::SettingsPanel(MarkdownView* view, QWidget* parent)
+SettingsPanel::SettingsPanel(QtMarkdownView* view, QWidget* parent)
     : QWidget(parent), view_(view) {
   // 窗口用欢迎标签的隐藏视图兜底，构造时必须有一个可读视图
   Q_ASSERT(view_ != nullptr);
@@ -354,8 +354,10 @@ void SettingsPanel::initUi() {
     svg_backend_->setObjectName(QStringLiteral("svgBackendCombo"));
     svg_backend_->setFixedWidth(220);
     svg_backend_->setToolTip(description);
-    svg_backend_->addItem(tr("resvg (default)"),
-                          static_cast<int>(MarkdownSvgBackend::kResvg));
+    if (IsSvgBackendAvailable(MarkdownSvgBackend::kResvg)) {
+      svg_backend_->addItem(tr("resvg (default)"),
+                            static_cast<int>(MarkdownSvgBackend::kResvg));
+    }
     svg_backend_->addItem(tr("QtSvg"),
                           static_cast<int>(MarkdownSvgBackend::kQtSvg));
     const int index =
@@ -476,7 +478,7 @@ void SettingsPanel::initUi() {
   UpdateReadingControls();
 }
 
-void SettingsPanel::SetView(MarkdownView* view) {
+void SettingsPanel::SetView(QtMarkdownView* view) {
   if (view != view_) {
     view_ = view;
   }

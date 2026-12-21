@@ -85,6 +85,66 @@ typedef struct mdhtml_font_metrics {
 #define MDHTML_FORMULA_NATIVE 1
 #define MDHTML_FORMULA_QUICKJS 2
 
+/* Stable numeric vocabulary for result accessors. Values are append-only and
+ * mirror the core MdBlockKind/MdAssetKind/MdMermaidDiagram/MdAdmonitionKind/
+ * MdInlineFlag enums. */
+#define MDHTML_BLOCK_PARAGRAPH 0
+#define MDHTML_BLOCK_HEADING 1
+#define MDHTML_BLOCK_BLOCK_QUOTE 2
+#define MDHTML_BLOCK_LIST 3
+#define MDHTML_BLOCK_LIST_ITEM 4
+#define MDHTML_BLOCK_TASK_ITEM 5
+#define MDHTML_BLOCK_CODE_BLOCK 6
+#define MDHTML_BLOCK_MATH_BLOCK 7
+#define MDHTML_BLOCK_MERMAID 8
+#define MDHTML_BLOCK_TABLE 9
+#define MDHTML_BLOCK_IMAGE 10
+#define MDHTML_BLOCK_HTML_BLOCK 11
+#define MDHTML_BLOCK_ADMONITION 12
+#define MDHTML_BLOCK_FOOTNOTE_DEF 13
+#define MDHTML_BLOCK_THEMATIC_BREAK 14
+#define MDHTML_BLOCK_OTHER 15
+
+#define MDHTML_ASSET_FORMULA 0
+#define MDHTML_ASSET_MERMAID 1
+
+#define MDHTML_MERMAID_KIND_UNKNOWN 0
+#define MDHTML_MERMAID_KIND_FLOWCHART 1
+#define MDHTML_MERMAID_KIND_SEQUENCE 2
+#define MDHTML_MERMAID_KIND_CLASS 3
+#define MDHTML_MERMAID_KIND_STATE 4
+#define MDHTML_MERMAID_KIND_ER 5
+#define MDHTML_MERMAID_KIND_GANTT 6
+#define MDHTML_MERMAID_KIND_PIE 7
+#define MDHTML_MERMAID_KIND_JOURNEY 8
+#define MDHTML_MERMAID_KIND_GIT_GRAPH 9
+#define MDHTML_MERMAID_KIND_MINDMAP 10
+#define MDHTML_MERMAID_KIND_TIMELINE 11
+
+#define MDHTML_ADMONITION_KIND_NONE 0
+#define MDHTML_ADMONITION_KIND_NOTE 1
+#define MDHTML_ADMONITION_KIND_INFO 2
+#define MDHTML_ADMONITION_KIND_TIP 3
+#define MDHTML_ADMONITION_KIND_IMPORTANT 4
+#define MDHTML_ADMONITION_KIND_WARNING 5
+#define MDHTML_ADMONITION_KIND_CAUTION 6
+#define MDHTML_ADMONITION_KIND_DANGER 7
+#define MDHTML_ADMONITION_KIND_SUCCESS 8
+#define MDHTML_ADMONITION_KIND_QUESTION 9
+
+#define MDHTML_INLINE_BOLD (1u << 0)
+#define MDHTML_INLINE_ITALIC (1u << 1)
+#define MDHTML_INLINE_STRIKE (1u << 2)
+#define MDHTML_INLINE_CODE (1u << 3)
+#define MDHTML_INLINE_MATH (1u << 4)
+#define MDHTML_INLINE_LINK (1u << 5)
+#define MDHTML_INLINE_IMAGE (1u << 6)
+#define MDHTML_INLINE_MARK (1u << 7)
+#define MDHTML_INLINE_SUP (1u << 8)
+#define MDHTML_INLINE_SUB (1u << 9)
+#define MDHTML_INLINE_INSERT (1u << 10)
+#define MDHTML_INLINE_FOOTNOTE (1u << 11)
+
 typedef struct mdhtml_render_options {
   uint32_t struct_size;
   int theme;                    // 0 = light, 1 = dark
@@ -120,9 +180,44 @@ typedef struct mdhtml_stats {
   int blocks;
 } mdhtml_stats;
 
+typedef struct mdhtml_lane_status {
+  uint32_t struct_size;
+  int workers;             /* configured worker count */
+  int alive;               /* workers - failed */
+  int failed;              /* workers with a permanently failed engine */
+  int queued;              /* tasks waiting in the lane queue */
+  int processing;          /* tasks currently running */
+  int loaded;              /* at least one worker loaded its engine */
+  int permanently_failed;  /* all workers have no usable engine */
+  int64_t first_load_ms;   /* shortest successful first-load time */
+  int64_t js_memory_bytes; /* QuickJS memory summed across workers */
+} mdhtml_lane_status;
+
+typedef struct mdhtml_service_status {
+  uint32_t struct_size;
+  int active_jobs;
+  int queued_tasks;
+  int running_tasks;
+  mdhtml_lane_status highlight;
+  mdhtml_lane_status formula;
+  mdhtml_lane_status mermaid;
+} mdhtml_service_status;
+
 MDHTML_API uint32_t MDHTML_CALL mdhtml_abi_version(void);
 // ABI version plus the library version string ("x.y.z").
 MDHTML_API const char* MDHTML_CALL mdhtml_version_string(void);
+// Stable fingerprint of the library version, ABI, embedded JS payloads and
+// native backends. Valid until the library is unloaded; callers must not free
+// it. Thread-safe and deterministic within one build.
+MDHTML_API const char* MDHTML_CALL mdhtml_build_fingerprint(void);
+
+MDHTML_API void MDHTML_CALL
+mdhtml_service_status_init(mdhtml_service_status* status);
+// Snapshot of the pipeline's worker lanes and engine status. Returns 1 on
+// success, 0 for null arguments. Only fields covered by struct_size are
+// written; nested lane struct_size fields are filled by the library.
+MDHTML_API int MDHTML_CALL mdhtml_pipeline_status(
+    const mdhtml_pipeline* pipeline, mdhtml_service_status* status);
 
 MDHTML_API void MDHTML_CALL
 mdhtml_font_metrics_init(mdhtml_font_metrics* metrics);

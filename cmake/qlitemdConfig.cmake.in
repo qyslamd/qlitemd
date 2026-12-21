@@ -1,120 +1,115 @@
 @PACKAGE_INIT@
 
-include(CMakeFindDependencyMacro)
-find_dependency(Threads)
-
 set(_qlitemd_libdir "${PACKAGE_PREFIX_DIR}/lib")
+set(_qlitemd_bindir "${PACKAGE_PREFIX_DIR}/bin")
+set(_qlitemd_includedir "${PACKAGE_PREFIX_DIR}/include/qlitemd")
+set(QLITEMD_RESVG_AVAILABLE FALSE)
+set_property(GLOBAL PROPERTY QLITEMD_PACKAGE_PREFIX "${PACKAGE_PREFIX_DIR}")
 
-find_library(QLITEMD_MDHTML_LIBRARY
-    NAMES qlitemd_mdhtml
-    PATHS "${_qlitemd_libdir}"
-    NO_DEFAULT_PATH
-    REQUIRED)
-find_library(QLITEMD_MD4C_LIBRARY
-    NAMES md4c
-    PATHS "${_qlitemd_libdir}"
-    NO_DEFAULT_PATH
-    REQUIRED)
-find_library(QLITEMD_QJS_LIBRARY
-    NAMES qjs
-    PATHS "${_qlitemd_libdir}"
-    NO_DEFAULT_PATH
-    REQUIRED)
-
-# Native backends are optional shared libraries. Formula/Mermaid native
-# backends are imported here; resvg may be present in bin/ as a convenience
-# for hosts that rasterize SVG, but the core never links it.
-set(_qlitemd_native_libraries "")
-if(WIN32)
-    # Formula ships ratex whenever the platform has its prebuilt library.
-    if(EXISTS "${PACKAGE_PREFIX_DIR}/bin/ratex_ffi.dll")
-        if(NOT TARGET qlitemd::ratex)
-            add_library(qlitemd::ratex SHARED IMPORTED)
-            set_target_properties(qlitemd::ratex PROPERTIES
-                IMPORTED_LOCATION "${PACKAGE_PREFIX_DIR}/bin/ratex_ffi.dll"
-                IMPORTED_IMPLIB "${_qlitemd_libdir}/ratex_ffi.dll.lib")
-        endif()
-        list(APPEND _qlitemd_native_libraries qlitemd::ratex)
-    endif()
-    # Mermaid ships merman whenever the platform has its prebuilt library;
-    # consumers detect availability through the core's
-    # MdMermaidNativeAvailable() rather than package flags.
-    if(EXISTS "${PACKAGE_PREFIX_DIR}/bin/merman_ffi.dll")
-        if(NOT TARGET qlitemd::merman)
-            add_library(qlitemd::merman SHARED IMPORTED)
-            set_target_properties(qlitemd::merman PROPERTIES
-                IMPORTED_LOCATION "${PACKAGE_PREFIX_DIR}/bin/merman_ffi.dll"
-                IMPORTED_IMPLIB "${_qlitemd_libdir}/merman_ffi.dll.lib")
-        endif()
-        list(APPEND _qlitemd_native_libraries qlitemd::merman)
-    endif()
-else()
-    find_library(QLITEMD_RATEX_LIBRARY
-        NAMES ratex_ffi
-        PATHS "${_qlitemd_libdir}"
-        NO_DEFAULT_PATH)
-    if(QLITEMD_RATEX_LIBRARY)
-        list(APPEND _qlitemd_native_libraries ${QLITEMD_RATEX_LIBRARY})
-    endif()
-    find_library(QLITEMD_MERMAN_LIBRARY
-        NAMES merman_ffi
-        PATHS "${_qlitemd_libdir}"
-        NO_DEFAULT_PATH)
-    if(QLITEMD_MERMAN_LIBRARY)
-        list(APPEND _qlitemd_native_libraries ${QLITEMD_MERMAN_LIBRARY})
-    endif()
-endif()
-
-# Static archives first; their dependencies follow.
-set(_qlitemd_link_libraries
-    ${QLITEMD_MD4C_LIBRARY}
-    ${_qlitemd_native_libraries})
-list(APPEND _qlitemd_link_libraries ${QLITEMD_QJS_LIBRARY})
-list(APPEND _qlitemd_link_libraries Threads::Threads ${CMAKE_DL_LIBS})
-if(UNIX AND NOT APPLE)
-    list(APPEND _qlitemd_link_libraries m)
-endif()
-
-if(MSVC)
-    set(_qlitemd_compile_options "/utf-8")
-else()
-    set(_qlitemd_compile_options "")
-endif()
-
-if(NOT TARGET qlitemd::mdhtml)
-    add_library(qlitemd::mdhtml STATIC IMPORTED)
-    set_target_properties(qlitemd::mdhtml PROPERTIES
-        IMPORTED_LOCATION "${QLITEMD_MDHTML_LIBRARY}"
-        IMPORTED_LINK_INTERFACE_LANGUAGES "CXX;C"
-        INTERFACE_INCLUDE_DIRECTORIES "${PACKAGE_PREFIX_DIR}/include/qlitemd"
-        INTERFACE_COMPILE_FEATURES "cxx_std_17"
-        INTERFACE_COMPILE_OPTIONS "${_qlitemd_compile_options}"
-        INTERFACE_LINK_LIBRARIES "${_qlitemd_link_libraries}")
-endif()
-
-# Shared C ABI for non-C++ hosts. The DLL/SO already contains the core and
-# its native backend links; consumers only need the header and the runtime
-# DLLs from the Runtime component.
 find_library(QLITEMD_MDHTML_C_LIBRARY
     NAMES qlitemd_mdhtml_c
     PATHS "${_qlitemd_libdir}"
     NO_DEFAULT_PATH
     REQUIRED)
+
 if(NOT TARGET qlitemd::mdhtml_c)
     add_library(qlitemd::mdhtml_c SHARED IMPORTED)
     if(WIN32)
         set(_qlitemd_mdhtml_c_location
-            "${PACKAGE_PREFIX_DIR}/bin/qlitemd_mdhtml_c.dll")
+            "${_qlitemd_bindir}/qlitemd_mdhtml_c.dll")
         set(_qlitemd_mdhtml_c_implib "${QLITEMD_MDHTML_C_LIBRARY}")
     else()
         set(_qlitemd_mdhtml_c_location "${QLITEMD_MDHTML_C_LIBRARY}")
     endif()
     set_target_properties(qlitemd::mdhtml_c PROPERTIES
         IMPORTED_LOCATION "${_qlitemd_mdhtml_c_location}"
-        INTERFACE_INCLUDE_DIRECTORIES "${PACKAGE_PREFIX_DIR}/include/qlitemd"
+        INTERFACE_INCLUDE_DIRECTORIES "${_qlitemd_includedir}"
         INTERFACE_COMPILE_DEFINITIONS "MDHTML_SHARED")
     if(WIN32)
         set_target_properties(qlitemd::mdhtml_c PROPERTIES
             IMPORTED_IMPLIB "${_qlitemd_mdhtml_c_implib}")
     endif()
 endif()
+
+if(WIN32)
+    if(EXISTS "${_qlitemd_bindir}/resvg.dll"
+       AND EXISTS "${_qlitemd_libdir}/resvg.dll.lib"
+       AND EXISTS "${_qlitemd_includedir}/resvg.h")
+        if(NOT TARGET qlitemd::resvg)
+            add_library(qlitemd::resvg SHARED IMPORTED)
+            set_target_properties(qlitemd::resvg PROPERTIES
+                IMPORTED_LOCATION "${_qlitemd_bindir}/resvg.dll"
+                IMPORTED_IMPLIB "${_qlitemd_libdir}/resvg.dll.lib"
+                INTERFACE_INCLUDE_DIRECTORIES "${_qlitemd_includedir}")
+        endif()
+        set(QLITEMD_RESVG_AVAILABLE TRUE)
+    endif()
+else()
+    find_library(QLITEMD_RESVG_LIBRARY
+        NAMES resvg
+        PATHS "${_qlitemd_libdir}"
+        NO_DEFAULT_PATH)
+    if(QLITEMD_RESVG_LIBRARY AND EXISTS "${_qlitemd_includedir}/resvg.h")
+        if(NOT TARGET qlitemd::resvg)
+            add_library(qlitemd::resvg SHARED IMPORTED)
+            set_target_properties(qlitemd::resvg PROPERTIES
+                IMPORTED_LOCATION "${QLITEMD_RESVG_LIBRARY}"
+                INTERFACE_INCLUDE_DIRECTORIES "${_qlitemd_includedir}")
+        endif()
+        set(QLITEMD_RESVG_AVAILABLE TRUE)
+    endif()
+endif()
+set_property(GLOBAL PROPERTY QLITEMD_RESVG_AVAILABLE "${QLITEMD_RESVG_AVAILABLE}")
+
+# Copy native runtime libraries beside a consumer target. Required libs are
+# ratex/merman; resvg is copied when the target links qlitemd::resvg unless
+# RESVG/NO_RESVG is passed explicitly.
+function(qlitemd_copy_runtime target)
+    if(NOT TARGET ${target})
+        message(FATAL_ERROR
+            "qlitemd_copy_runtime: target '${target}' does not exist")
+    endif()
+    set(_copy_resvg "")
+    foreach(_arg IN LISTS ARGN)
+        if(_arg STREQUAL "RESVG")
+            set(_copy_resvg ON)
+        elseif(_arg STREQUAL "NO_RESVG")
+            set(_copy_resvg OFF)
+        else()
+            message(FATAL_ERROR
+                "qlitemd_copy_runtime: unknown option '${_arg}'")
+        endif()
+    endforeach()
+    if(_copy_resvg STREQUAL "")
+        get_target_property(_link_libs ${target} LINK_LIBRARIES)
+        if(_link_libs MATCHES "(^|;)qlitemd::resvg(;|$)")
+            set(_copy_resvg ON)
+        else()
+            set(_copy_resvg OFF)
+        endif()
+    endif()
+
+    get_property(_prefix GLOBAL PROPERTY QLITEMD_PACKAGE_PREFIX)
+    get_property(_has_resvg GLOBAL PROPERTY QLITEMD_RESVG_AVAILABLE)
+    set(_bindir "${_prefix}/bin")
+    set(_libdir "${_prefix}/lib")
+    if(WIN32)
+        set(_libs "${_bindir}/ratex_ffi.dll" "${_bindir}/merman_ffi.dll")
+        if(_copy_resvg AND _has_resvg)
+            list(APPEND _libs "${_bindir}/resvg.dll")
+        endif()
+    else()
+        set(_libs "${_libdir}/libratex_ffi.so" "${_libdir}/libmerman_ffi.so")
+        if(_copy_resvg AND _has_resvg)
+            list(APPEND _libs "${_libdir}/libresvg.so")
+        endif()
+    endif()
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${_libs} "$<TARGET_FILE_DIR:${target}>"
+        COMMENT "Copy qlitemd native runtime libraries to ${target}")
+endfunction()
+
+unset(_qlitemd_libdir)
+unset(_qlitemd_bindir)
+unset(_qlitemd_includedir)

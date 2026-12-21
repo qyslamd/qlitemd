@@ -12,7 +12,7 @@
 class QTimer;
 
 // 两类搜索的异步状态：当前文档查找的防抖，以及工作区搜索的防抖、
-// 请求 id 与过期结果过滤。它不碰 MarkdownView、状态栏和侧栏控件，
+// 请求 id 与过期结果过滤。它不碰 QtMarkdownView、状态栏和侧栏控件，
 // 只发结果信号；UI 由宿主接线。
 class SearchController : public QObject {
   Q_OBJECT

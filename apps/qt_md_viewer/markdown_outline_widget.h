@@ -9,7 +9,7 @@
 
 class QTreeWidgetItem;
 
-// 文档大纲：标题按层级缩进，点击发锚点。纯数据驱动——不依赖 MarkdownView，
+// 文档大纲：标题按层级缩进，点击发锚点。纯数据驱动——不依赖 QtMarkdownView，
 // 滚动联动由窗口接。
 //
 // 不设任何样式表：配色交给应用的 Fluent 样式体系

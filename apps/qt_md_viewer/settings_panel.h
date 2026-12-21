@@ -16,19 +16,19 @@ class QListWidget;
 class QPushButton;
 class QStackedWidget;
 class QVBoxLayout;
-class MarkdownView;
+class QtMarkdownView;
 
 // 设置对话框的内容：外观/阅读/内容/缓存/诊断五个分类页。
-// 渲染状态在侧栏的 RenderStatusPanel 独立页。直接读写 MarkdownView 的
+// 渲染状态在侧栏的 RenderStatusPanel 独立页。直接读写 QtMarkdownView 的
 // 状态；控件只用 Fluent 的属性驱动（isCard / isSwitchButton），不写样式表
 class SettingsPanel : public QWidget {
   Q_OBJECT
 
  public:
-  explicit SettingsPanel(MarkdownView* view, QWidget* parent = nullptr);
+  explicit SettingsPanel(QtMarkdownView* view, QWidget* parent = nullptr);
 
   // 切标签时改绑到新的活动视图；全局设置各标签一致，控件无需重读
-  void SetView(MarkdownView* view);
+  void SetView(QtMarkdownView* view);
   // 外部（标题栏主题按钮）改了文档主题时同步下拉框，不再反向触发
   void SetTheme(MarkdownTheme theme);
   // 启动时按持久化设置同步材质下拉框，不触发重新应用
@@ -65,7 +65,7 @@ class SettingsPanel : public QWidget {
   QCheckBox* CreateSwitch(bool checked);
 
   // 视图可能随标签关闭而销毁；QPointer 自动置空，槽里再判空
-  QPointer<MarkdownView> view_;
+  QPointer<QtMarkdownView> view_;
   QListWidget* category_list_ = nullptr;
   QStackedWidget* page_stack_ = nullptr;
   QComboBox* theme_ = nullptr;

@@ -58,7 +58,7 @@ namespace QWK {
 class WidgetWindowAgent;
 }  // namespace QWK
 class MarkdownOutlineWidget;
-class MarkdownView;
+class QtMarkdownView;
 class QuickOpenPopup;
 class ReaderAppearancePopup;
 class SettingsPanel;
@@ -70,7 +70,7 @@ struct ReaderPreferences;
 struct SearchHit;
 
 // 独立的 Markdown 查看器：单篇与"整个目录"两种打开方式，目录铺在左侧递归
-// 树里。渲染全交给 src/markdown 的 MarkdownView——本类只管宿主策略：
+// 树里。渲染全交给 src/markdown 的 QtMarkdownView——本类只管宿主策略：
 // 窗口壳、菜单、侧栏、状态栏。
 class MdViewerWindow : public QMainWindow {
   Q_OBJECT
@@ -205,7 +205,7 @@ class MdViewerWindow : public QMainWindow {
   bool ThemeDark() const;
   // 阅读区样式 opt-in：原型 CSS 或库默认；同时刷新页面背景
   void ApplyReadingStyle();
-  void ApplyReadingChromeTo(MarkdownView* view);
+  void ApplyReadingChromeTo(QtMarkdownView* view);
   void UpdateReadingSurface();
   // 阅读外观（字号/行距/栏宽）：偏好 CSS 以追加层注入，不改基准主题
   ReaderPreferences CurrentReaderPreferences() const;
@@ -234,7 +234,7 @@ class MdViewerWindow : public QMainWindow {
   void ReportRenderStatus();
   // 当前标签由 active_tab_ 决定；tabs_[0] 恒为欢迎标签
   DocumentTab* CurrentTab() const;
-  MarkdownView* CurrentView() const;
+  QtMarkdownView* CurrentView() const;
   ReaderPage* CurrentPage() const;
   int FindTabIndex(const QString& path) const;
   DocumentTab* CreateDocumentTab();

@@ -8,7 +8,7 @@
 #include "markdown_outline_widget.h"
 
 // 大纲控件的判据：层级结构、点击回跳、当前章节高亮。控件是纯数据驱动，
-// 不依赖 MarkdownView，所以直接喂 MarkdownHeading 列表
+// 不依赖 QtMarkdownView，所以直接喂 MarkdownHeading 列表
 int main(int argc, char** argv) {
   qputenv("QT_QPA_PLATFORM", "offscreen");
   QApplication app(argc, argv);

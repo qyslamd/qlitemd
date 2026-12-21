@@ -7,13 +7,15 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
 
 get_filename_component(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 
-add_subdirectory("${REPO_ROOT}/3rdparty/litehtml"
+include("${REPO_ROOT}/cmake/patch_dependencies.cmake")
+
+add_subdirectory("${QLITEMD_LITEHTML_DIR}"
                  "${CMAKE_BINARY_DIR}/litehtml")
 
 add_library(qlitemd_litehtml_c SHARED native/bridge.cpp)
 target_include_directories(qlitemd_litehtml_c PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/native"
-    "${REPO_ROOT}/3rdparty/litehtml/include")
+    "${QLITEMD_LITEHTML_DIR}/include")
 target_link_libraries(qlitemd_litehtml_c PRIVATE litehtml)
 if (MSVC)
     target_compile_options(qlitemd_litehtml_c PRIVATE /utf-8 /W3)

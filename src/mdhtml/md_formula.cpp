@@ -162,6 +162,16 @@ class MdFormulaJs {
     runtime_.SetInterruptFlag(flag);
   }
 
+  MdEngineStatus Status() const {
+    const MdJsEngineStatus js = runtime_.status();
+    MdEngineStatus status;
+    status.loaded = js.loaded;
+    status.permanently_failed = js.permanently_failed;
+    status.first_load_ms = js.first_load_ms;
+    status.memory_bytes = runtime_.memory_bytes();
+    return status;
+  }
+
  private:
   MdJsRuntime runtime_;
 };
@@ -234,6 +244,32 @@ struct MdFormulaEngine::Impl {
   }
 #endif
 
+  bool native_used = false;
+
+  MdEngineStatus Status() const {
+    MdEngineStatus status;
+#if defined(QLITEMD_MDHTML_QUICKJS)
+    if (js.has_value()) {
+      const MdEngineStatus js_status = js->Status();
+      status.loaded = js_status.loaded;
+      status.permanently_failed = js_status.permanently_failed;
+      if (js_status.first_load_ms > 0 &&
+          (status.first_load_ms == 0 ||
+           js_status.first_load_ms < status.first_load_ms)) {
+        status.first_load_ms = js_status.first_load_ms;
+      }
+      status.memory_bytes = js_status.memory_bytes;
+    }
+#endif
+    if (native_used) {
+      status.loaded = true;
+    }
+    if (MdFormulaNativeAvailable()) {
+      status.permanently_failed = false;
+    }
+    return status;
+  }
+
   void SetInterruptFlag(std::atomic<bool>* flag) {
 #if defined(QLITEMD_MDHTML_QUICKJS)
     // Constructing the JS runtime just to set a flag would start the payload
@@ -250,6 +286,7 @@ struct MdFormulaEngine::Impl {
   bool TryNative(std::string_view normalized, bool display, MdColor color,
                  MdFormulaResult* out) {
 #if defined(QLITEMD_MDHTML_FORMULA_RATEX)
+    native_used = true;
     *out = RenderWithRatex(normalized, display, color);
     if (out->ok) {
       out->backend_used = MdFormulaBackend::kNative;
@@ -374,6 +411,8 @@ MdFormulaEngine::~MdFormulaEngine() = default;
 void MdFormulaEngine::SetInterruptFlag(std::atomic<bool>* flag) {
   impl_->SetInterruptFlag(flag);
 }
+
+MdEngineStatus MdFormulaEngine::Status() const { return impl_->Status(); }
 
 MdFormulaResult MdFormulaEngine::Render(std::string_view tex, bool display,
                                         MdColor color, MdFormulaBackend mode,

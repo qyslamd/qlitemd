@@ -53,8 +53,8 @@ const MdHtmlResult result = pipeline.Render(markdown_utf8);
 
 安装的 SDK 是零 Qt 的 `mdhtml` 核心：解析与组装在 coordinator 线程，
 高亮/公式/Mermaid 在三条 worker lane，只产出 SVG 资产。Qt 控件
-（`MarkdownView`、qlitehtml、resvg/QtSvg 光栅化）位于
-[`src/markdown_view`](src/markdown_view)，以源码方式复用，Qt 版本和
+（`QtMarkdownView`、qlitehtml、resvg/QtSvg 光栅化）位于
+[`src/qt_markdown_view`](src/qt_markdown_view)，以源码方式复用，Qt 版本和
 编译器由消费方决定：
 
 ```cmake
@@ -62,7 +62,7 @@ set(QLITEMD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(QLITEMD_BUILD_QT_MD_VIEWER OFF CACHE BOOL "" FORCE)
 set(QLITEMD_INSTALL OFF CACHE BOOL "" FORCE)
 add_subdirectory(path/to/qlitemd)
-target_link_libraries(myapp PRIVATE qlitemd::markdown_view)
+target_link_libraries(myapp PRIVATE qlitemd::qt_markdown_view)
 ```
 
 发布产物包含 `qlitemd-<version>-qt-src.zip`（核心与控件源码、固定版本
@@ -74,9 +74,9 @@ target_link_libraries(myapp PRIVATE qlitemd::markdown_view)
 隔离的子工程中消费。
 
 控件集成细节见 [`docs/qt-widget.md`](docs/qt-widget.md)。
-[`examples/qt_widget_minimal`](examples/qt_widget_minimal) 是
+[`tests/qt_markdown_view_consumer`](tests/qt_markdown_view_consumer) 是
 `add_subdirectory` 冒烟示例。独立的零 Qt 控制台示例在
-[`examples/minimal`](examples/minimal)，可直接针对已安装的 SDK 构建。
+[`tests/sdk_consumer`](tests/sdk_consumer)，可直接针对已安装的 SDK 构建。
 
 ## 功能
 
@@ -218,7 +218,7 @@ MathJax、mermaid.js）、RaTeX、merman、resvg 与 QtSvg 始终同时编入。
 公式与 Mermaid 在运行时通过 `MdRenderOptions::formula_backend` /
 `mermaid_backend`（C ABI 同名字段）选择 `auto`、`native` 或 `quickjs`；
 `auto` 先试原生后端，单条公式或单张图失败再回退 QuickJS。SVG 光栅化默认
-使用 resvg，可通过 `MarkdownView::SetSvgBackend()` 在运行时切换到
+使用 resvg，可通过 `QtMarkdownView::SetSvgBackend()` 在运行时切换到
 QtSvg（qt_md_viewer 设置面板会持久化该选择）。
 
 原生后端以预编库形式放在 `3rdparty/resvg/`、`3rdparty/merman/` 与
@@ -301,13 +301,13 @@ SDK 仍通过独立的 install 组件发布。
 ## 目录结构
 
 - `src/mdhtml/`：零 Qt 核心库（`qlitemd_mdhtml`）
-- `src/markdown_view/`：Qt 控件组件（`qlitemd::markdown_view`）
+- `src/qt_markdown_view/`：Qt 控件组件（`qlitemd::qt_markdown_view`）
 - `resources/`：主题 CSS 与 QuickJS Mermaid/公式路径用的 JS 载荷，
   载荷许可证在 `resources/licenses/`
 - `apps/qt_md_viewer/`：FluentUI Markdown 查看器应用
-- `examples/qt_widget_minimal/`：add_subdirectory 消费冒烟示例
-- `examples/minimal/`：面向已安装 SDK 的零 Qt 控制台示例
-- `examples/avalonia_mdhtml/`：.NET 10/Avalonia 的 C ABI 验证程序
+- `tests/qt_markdown_view_consumer/`：add_subdirectory 消费冒烟示例
+- `tests/sdk_consumer/`：面向已安装 SDK 的零 Qt 控制台示例
+- `apps/avalonia_md_viewer/`：.NET 10/Avalonia 的 C ABI 验证程序
 - `tests/mdhtml/`：核心无头 GoogleTest 测试
 - `tests/markdown_view/`：Qt 控件无头 GoogleTest 测试
 - `tests/qt_md_viewer/`：应用层目录树/搜索/书签模块的无头测试

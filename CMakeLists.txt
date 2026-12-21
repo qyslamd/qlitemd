@@ -10,6 +10,9 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 
 set(APP_TARGET_PREFIX qlitemd)
 
+include(cmake/extract_dependencies.cmake)
+include(cmake/patch_dependencies.cmake)
+
 # qlitemd_mdhtml_c is a shared library that embeds the static core and its
 # static dependencies, so every in-tree static target must be PIC on ELF.
 # MSVC ignores this property.
@@ -127,20 +130,27 @@ endfunction()
 qlitemd_native_available(_qlitemd_has_resvg "${_qlitemd_resvg_dir}" resvg)
 qlitemd_native_available(_qlitemd_has_merman "${_qlitemd_merman_dir}" merman_ffi)
 qlitemd_native_available(_qlitemd_has_ratex "${_qlitemd_ratex_dir}" ratex_ffi)
-foreach(_qlitemd_native_check resvg merman ratex)
-    if(NOT _qlitemd_has_${_qlitemd_native_check})
-        message(FATAL_ERROR
-            "缺少 ${QLITEMD_PLATFORM_DIR} 的 ${_qlitemd_native_check} 预编库："
-            "所有原生后端都必须编入，不支持在构建期裁剪")
-    endif()
-endforeach()
+if(NOT _qlitemd_has_merman OR NOT _qlitemd_has_ratex)
+    message(FATAL_ERROR
+        "缺少 ${QLITEMD_PLATFORM_DIR} 的 merman/ratex 预编库："
+        "core 始终需要这两个原生后端")
+endif()
+if(NOT _qlitemd_has_resvg)
+    message(STATUS
+        "qlitemd: ${QLITEMD_PLATFORM_DIR} 未找到 resvg 预编库，按无 resvg 构建")
+endif()
 
-# Every backend is always part of the build: QuickJS (highlight.js,
-# MathJax, mermaid.js) plus the prebuilt Rust FFI libraries (RaTeX, merman,
-# resvg). The renderer picks formula/Mermaid backends per render at runtime;
-# SVG defaults to resvg and can be switched to QtSvg at runtime.
+# QuickJS, RaTeX and merman are always part of the core; resvg is an
+# optional public component. The renderer picks formula/Mermaid backends per
+# render at runtime; SVG uses resvg when available and degrades to QtSvg in
+# the Qt layer otherwise.
+if(_qlitemd_has_resvg)
+    set(_qlitemd_svg_desc "resvg+qtsvg (runtime switch, default resvg)")
+else()
+    set(_qlitemd_svg_desc "qtsvg-only")
+endif()
 message(STATUS
-    "qlitemd backends: SVG=resvg+qtsvg (runtime switch, default resvg), "
+    "qlitemd backends: SVG=${_qlitemd_svg_desc}, "
     "Formula=ratex+quickjs (runtime switch), "
     "Mermaid=merman+quickjs (runtime switch), "
     "arch=${QLITEMD_ARCH}")
@@ -149,20 +159,23 @@ message(STATUS
 # build never needs Rust; upgrade instructions live in their VERSION.md files.
 # 平台有产物的原生库都导入并拷贝，运行时再选择是否使用。
 set(_qlitemd_runtime_libs "")
-qlitemd_native_lib_name(_resvg_file resvg)
-add_library(qlitemd_resvg SHARED IMPORTED)
-set_target_properties(qlitemd_resvg PROPERTIES
-    IMPORTED_LOCATION
-        "${_qlitemd_resvg_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_resvg_file}"
-    INTERFACE_INCLUDE_DIRECTORIES "${_qlitemd_resvg_dir}/include")
-if(WIN32)
+set(_qlitemd_resvg_runtime_libs "")
+if(_qlitemd_has_resvg)
+    qlitemd_native_lib_name(_resvg_file resvg)
+    add_library(qlitemd_resvg SHARED IMPORTED)
     set_target_properties(qlitemd_resvg PROPERTIES
-        IMPORTED_IMPLIB
-            "${_qlitemd_resvg_dir}/bin/${QLITEMD_PLATFORM_DIR}/resvg.dll.lib")
+        IMPORTED_LOCATION
+            "${_qlitemd_resvg_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_resvg_file}"
+        INTERFACE_INCLUDE_DIRECTORIES "${_qlitemd_resvg_dir}/include")
+    if(WIN32)
+        set_target_properties(qlitemd_resvg PROPERTIES
+            IMPORTED_IMPLIB
+                "${_qlitemd_resvg_dir}/bin/${QLITEMD_PLATFORM_DIR}/resvg.dll.lib")
+    endif()
+    add_library(qlitemd::resvg ALIAS qlitemd_resvg)
+    list(APPEND _qlitemd_resvg_runtime_libs
+        "${_qlitemd_resvg_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_resvg_file}")
 endif()
-add_library(qlitemd::resvg ALIAS qlitemd_resvg)
-list(APPEND _qlitemd_runtime_libs
-    "${_qlitemd_resvg_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_resvg_file}")
 
 qlitemd_native_lib_name(_merman_file merman_ffi)
 add_library(qlitemd_merman SHARED IMPORTED)
@@ -195,6 +208,9 @@ list(APPEND _qlitemd_runtime_libs
     "${_qlitemd_ratex_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_ratex_file}")
 
 set_property(GLOBAL PROPERTY QLITEMD_RUNTIME_LIBS "${_qlitemd_runtime_libs}")
+set_property(GLOBAL PROPERTY QLITEMD_RESVG_RUNTIME_LIBS
+    "${_qlitemd_resvg_runtime_libs}")
+list(APPEND _qlitemd_runtime_libs ${_qlitemd_resvg_runtime_libs})
 
 # Tests and examples use different runtime directories; stage the selected
 # native libraries next to each so ctest and qt_md_viewer start without a
@@ -213,13 +229,37 @@ endif()
 
 # Copy the native runtime backend libraries to a host target's output
 # directory. Call after add_subdirectory(qlitemd) in the consuming project:
-#   qlitemd_copy_runtime(my_app)
+#   qlitemd_copy_runtime(my_app [RESVG|NO_RESVG])
 function(qlitemd_copy_runtime target)
     if(NOT TARGET ${target})
         message(FATAL_ERROR
             "qlitemd_copy_runtime: target '${target}' does not exist")
     endif()
+    set(_copy_resvg "")
+    foreach(_arg IN LISTS ARGN)
+        if(_arg STREQUAL "RESVG")
+            set(_copy_resvg ON)
+        elseif(_arg STREQUAL "NO_RESVG")
+            set(_copy_resvg OFF)
+        else()
+            message(FATAL_ERROR
+                "qlitemd_copy_runtime: unknown option '${_arg}'")
+        endif()
+    endforeach()
+    if(_copy_resvg STREQUAL "")
+        get_target_property(_link_libs ${target} LINK_LIBRARIES)
+        if(_link_libs MATCHES "(^|;)qlitemd::resvg(;|$)")
+            set(_copy_resvg ON)
+        else()
+            set(_copy_resvg OFF)
+        endif()
+    endif()
     get_property(_libs GLOBAL PROPERTY QLITEMD_RUNTIME_LIBS)
+    if(_copy_resvg)
+        get_property(_resvg_libs GLOBAL PROPERTY QLITEMD_RESVG_RUNTIME_LIBS)
+        list(APPEND _libs ${_resvg_libs})
+    endif()
+    list(REMOVE_DUPLICATES _libs)
     if(NOT _libs)
         message(WARNING
             "qlitemd_copy_runtime: no native runtime libraries configured")
@@ -260,17 +300,17 @@ endif()
 if(QLITEMD_BUILD_QT_WIDGET)
     # ------------------------------------------------------------ litehtml
     set(CMAKE_SKIP_INSTALL_RULES TRUE)
-    add_subdirectory(3rdparty/litehtml "${PROJECT_BINARY_DIR}/litehtml")
+    add_subdirectory("${QLITEMD_LITEHTML_DIR}" "${PROJECT_BINARY_DIR}/litehtml")
     unset(CMAKE_SKIP_INSTALL_RULES)
     qlitemd_skip_subdir_install(litehtml)
     target_include_directories(litehtml SYSTEM INTERFACE
-        "${PROJECT_SOURCE_DIR}/3rdparty/litehtml/include"
-        "${PROJECT_SOURCE_DIR}/3rdparty/litehtml/src")
+        "${QLITEMD_LITEHTML_DIR}/include"
+        "${QLITEMD_LITEHTML_DIR}/src")
 
     # ----------------------------------------------------------- qlitehtml
     set(QLITEHTML_LIBRARY_TYPE STATIC)
     set(CMAKE_SKIP_INSTALL_RULES TRUE)
-    add_subdirectory(3rdparty/qlitehtml/src
+    add_subdirectory("${QLITEMD_QLITEHTML_DIR}/src"
                      "${PROJECT_BINARY_DIR}/qlitehtml")
     unset(CMAKE_SKIP_INSTALL_RULES)
     qlitemd_skip_subdir_install(qlitehtml)
@@ -279,11 +319,11 @@ endif()
 
 # --------------------------------------------------------------- md4c
 add_library(md4c STATIC
-    "${PROJECT_SOURCE_DIR}/3rdparty/md4c/src/md4c.c"
-    "${PROJECT_SOURCE_DIR}/3rdparty/md4c/src/md4c-html.c"
-    "${PROJECT_SOURCE_DIR}/3rdparty/md4c/src/entity.c")
+    "${QLITEMD_MD4C_DIR}/src/md4c.c"
+    "${QLITEMD_MD4C_DIR}/src/md4c-html.c"
+    "${QLITEMD_MD4C_DIR}/src/entity.c")
 target_include_directories(md4c PUBLIC
-    "${PROJECT_SOURCE_DIR}/3rdparty/md4c/src")
+    "${QLITEMD_MD4C_DIR}/src")
 set_target_properties(md4c PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
 
 # ------------------------------------------------------------- QuickJS
@@ -330,39 +370,29 @@ endif()
 
 # ------------------------------------------------------------ modules
 if(QLITEMD_BUILD_QT_WIDGET)
-    add_subdirectory(src/markdown_view)
+    add_subdirectory(src/qt_markdown_view)
 endif()
 
 # ------------------------------------------------------- core SDK install
 # The installed SDK is the Qt-free mdhtml core. The Qt markdown view is
-# consumed from source (see examples/qt_widget_minimal), not as a prebuilt
+# consumed from source (see tests/qt_markdown_view_consumer), not as a prebuilt
 # binary component.
 if(QLITEMD_INSTALL)
-install(FILES
-    "$<TARGET_FILE:qlitemd_mdhtml>"
-    "$<TARGET_FILE:md4c>"
-    DESTINATION lib
-    COMPONENT Development)
-install(FILES "$<TARGET_FILE:qjs>"
-    DESTINATION lib COMPONENT Development)
 install(TARGETS qlitemd_mdhtml_c
     RUNTIME DESTINATION bin COMPONENT Development
     LIBRARY DESTINATION lib COMPONENT Development
     ARCHIVE DESTINATION lib COMPONENT Development)
 
-set(QLITEMD_CORE_PUBLIC_HEADERS
-    src/mdhtml/md_types.h
-    src/mdhtml/md_font_metrics.h
-    src/mdhtml/md_pipeline.h
-    src/mdhtml/mdhtml_c.h
-    src/mdhtml/md_highlight.h
-    src/mdhtml/md_formula.h
-    src/mdhtml/md_mermaid.h
-    src/mdhtml/md_svg.h
-    src/mdhtml/md_hash.h)
-install(FILES ${QLITEMD_CORE_PUBLIC_HEADERS}
+# Only the stable C ABI header ships in the SDK. C++ core headers stay in the
+# repository for internal use.
+install(FILES src/mdhtml/mdhtml_c.h
     DESTINATION include/qlitemd
     COMPONENT Development)
+if(_qlitemd_has_resvg)
+    install(FILES 3rdparty/resvg/include/resvg.h
+        DESTINATION include/qlitemd
+        COMPONENT Development)
+endif()
 
 include(CMakePackageConfigHelpers)
 set(QLITEMD_CMAKE_INSTALL_DIR lib/cmake/qlitemd)
@@ -383,40 +413,42 @@ install(FILES
 install(FILES LICENSE NOTICE README.md README.zh-CN.md
     DESTINATION .
     COMPONENT Licenses)
-install(FILES 3rdparty/litehtml/LICENSE
-    DESTINATION licenses/litehtml COMPONENT Licenses)
-install(FILES 3rdparty/litehtml/src/gumbo/LICENSE
-    DESTINATION licenses/gumbo COMPONENT Licenses)
-install(FILES 3rdparty/md4c/LICENSE.md
-    DESTINATION licenses/md4c COMPONENT Licenses)
-install(FILES 3rdparty/quickjs-ng/LICENSE
-    DESTINATION licenses/quickjs COMPONENT Licenses)
-install(FILES 3rdparty/qwindowkit/LICENSE
-    DESTINATION licenses/qwindowkit COMPONENT Licenses)
-install(FILES 3rdparty/qmsetup/LICENSE
-    DESTINATION licenses/qmsetup COMPONENT Licenses)
-install(FILES 3rdparty/fluentui/LICENSE
-    DESTINATION licenses/fluentui COMPONENT Licenses)
-install(FILES 3rdparty/fluentui/THIRD_PARTY_NOTICES.md
-    DESTINATION licenses/fluentui COMPONENT Licenses)
-install(DIRECTORY 3rdparty/qlitehtml/LICENSES
-    DESTINATION licenses/qlitehtml COMPONENT Licenses)
-install(FILES 3rdparty/resvg/LICENSE-APACHE 3rdparty/resvg/LICENSE-MIT
-    3rdparty/resvg/VERSION.md
-    DESTINATION licenses/resvg COMPONENT Licenses)
+function(qlitemd_install_license_if_exists file)
+    if(IS_ABSOLUTE "${file}" OR EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${file}")
+        install(FILES "${file}"
+            DESTINATION ${ARGN} COMPONENT Licenses)
+    endif()
+endfunction()
+qlitemd_install_license_if_exists(
+    "${QLITEMD_LITEHTML_DIR}/LICENSE" licenses/litehtml)
+qlitemd_install_license_if_exists(
+    "${QLITEMD_LITEHTML_DIR}/src/gumbo/LICENSE" licenses/gumbo)
+qlitemd_install_license_if_exists(
+    "${QLITEMD_MD4C_DIR}/LICENSE.md" licenses/md4c)
+qlitemd_install_license_if_exists(3rdparty/quickjs-ng/LICENSE licenses/quickjs)
+qlitemd_install_license_if_exists(3rdparty/qwindowkit/LICENSE licenses/qwindowkit)
+qlitemd_install_license_if_exists(3rdparty/qmsetup/LICENSE licenses/qmsetup)
+qlitemd_install_license_if_exists(3rdparty/fluentui/LICENSE licenses/fluentui)
+qlitemd_install_license_if_exists(3rdparty/fluentui/THIRD_PARTY_NOTICES.md licenses/fluentui)
+if(IS_DIRECTORY "${QLITEMD_QLITEHTML_DIR}/LICENSES")
+    install(DIRECTORY "${QLITEMD_QLITEHTML_DIR}/LICENSES"
+        DESTINATION licenses/qlitehtml COMPONENT Licenses)
+endif()
+if(_qlitemd_has_resvg)
+    install(FILES 3rdparty/resvg/LICENSE-APACHE 3rdparty/resvg/LICENSE-MIT
+        3rdparty/resvg/VERSION.md
+        DESTINATION licenses/resvg COMPONENT Licenses)
+endif()
 install(FILES 3rdparty/merman/LICENSE-APACHE 3rdparty/merman/LICENSE-MIT
     3rdparty/merman/THIRD_PARTY_NOTICES.md 3rdparty/merman/VERSION.md
     DESTINATION licenses/merman COMPONENT Licenses)
 install(FILES 3rdparty/ratex/LICENSE 3rdparty/ratex/VERSION.md
     DESTINATION licenses/ratex COMPONENT Licenses)
-# 选中的原生后端：Windows 的 DLL 进 bin、导入库进 lib；Linux 的 .so
-# 进 lib（Runtime 组件），消费方通过 config 里的绝对路径链接
+# Native runtime files: required ratex/merman plus optional resvg.
 if(_qlitemd_runtime_libs)
     if(WIN32)
         install(FILES ${_qlitemd_runtime_libs}
             DESTINATION bin COMPONENT Runtime)
-        # The core SDK is usable without the viewer installer; include the
-        # selected native backends in Development as well.
         install(FILES ${_qlitemd_runtime_libs}
             DESTINATION bin COMPONENT Development)
     else()
@@ -426,19 +458,14 @@ if(_qlitemd_runtime_libs)
             DESTINATION lib COMPONENT Development)
     endif()
 endif()
-if(WIN32)
+if(WIN32 AND _qlitemd_has_resvg)
     install(FILES
         "${_qlitemd_resvg_dir}/bin/${QLITEMD_PLATFORM_DIR}/resvg.dll.lib"
-        "${_qlitemd_merman_dir}/bin/${QLITEMD_PLATFORM_DIR}/merman_ffi.dll.lib"
-        "${_qlitemd_ratex_dir}/bin/${QLITEMD_PLATFORM_DIR}/ratex_ffi.dll.lib"
         DESTINATION lib COMPONENT Development)
 endif()
-install(FILES resources/licenses/mathjax/LICENSE
-    DESTINATION licenses/mathjax COMPONENT Licenses)
-install(FILES resources/licenses/mermaid/LICENSE
-    DESTINATION licenses/mermaid COMPONENT Licenses)
-install(FILES resources/licenses/mermaidx/LICENSE
-    DESTINATION licenses/mermaidx COMPONENT Licenses)
+qlitemd_install_license_if_exists(resources/licenses/mathjax/LICENSE licenses/mathjax)
+qlitemd_install_license_if_exists(resources/licenses/mermaid/LICENSE licenses/mermaid)
+qlitemd_install_license_if_exists(resources/licenses/mermaidx/LICENSE licenses/mermaidx)
 endif()  # QLITEMD_INSTALL
 
 # --------------------------------------------------------------- tests
@@ -451,8 +478,8 @@ if(QLITEMD_BUILD_TESTS)
     add_subdirectory(tests/mdhtml)
     qlitemd_skip_subdir_install(tests/mdhtml)
     if(QLITEMD_BUILD_QT_WIDGET)
-        add_subdirectory(tests/markdown_view)
-        qlitemd_skip_subdir_install(tests/markdown_view)
+        add_subdirectory(src/qt_markdown_view/tests)
+        qlitemd_skip_subdir_install(src/qt_markdown_view/tests)
     endif()
     if(QLITEMD_BUILD_QT_WIDGET
        AND EXISTS "${PROJECT_SOURCE_DIR}/apps/qt_md_viewer/CMakeLists.txt")

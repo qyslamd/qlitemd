@@ -78,7 +78,7 @@ jobs:
           Remove-Item $check -Recurse -Force -ErrorAction SilentlyContinue
           Expand-Archive -Path "dist/qlitemd-$version-qt-src.zip" -DestinationPath $check
           $root = Join-Path $check "qlitemd-$version-qt-src"
-          cmake -S "$root/examples/qt_widget_minimal" -B source-consumer-build -G Ninja `
+          cmake -S "$root/tests/qt_markdown_view_consumer" -B source-consumer-build -G Ninja `
             -DCMAKE_BUILD_TYPE=RelWithDebInfo `
             "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" `
             "-DQLITEMD_SOURCE_DIR=$root" `
@@ -89,7 +89,7 @@ jobs:
           $env:PATH = "$env:GITHUB_WORKSPACE\source-consumer-build\qlitemd\bin;$env:QT_ROOT_DIR\bin;$env:PATH"
           $env:QT_PLUGIN_PATH = "$env:QT_ROOT_DIR\plugins"
           $env:QT_QPA_PLATFORM = "offscreen"
-          .\source-consumer-build\qlitemd_qt_widget_minimal.exe --smoke
+          .\source-consumer-build\qlitemd_qt_markdown_view_consumer.exe --smoke
 
       - name: Install runtime and licenses
         shell: pwsh
@@ -194,14 +194,14 @@ jobs:
       - name: Validate minimal consumer
         shell: pwsh
         run: |
-          cmake -S examples/minimal -B consumer-build -G Ninja `
+          cmake -S tests/sdk_consumer -B consumer-build -G Ninja `
             -DCMAKE_BUILD_TYPE=RelWithDebInfo `
             "-DCMAKE_PREFIX_PATH=$env:GITHUB_WORKSPACE\stage-sdk"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build consumer-build --parallel
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:PATH = "$env:GITHUB_WORKSPACE\stage-sdk\bin;$env:PATH"
-          .\consumer-build\qlitemd_minimal.exe
+          .\consumer-build\qlitemd_sdk_consumer.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload core SDK
@@ -281,11 +281,11 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          cmake -S examples/minimal -B consumer-build -G Ninja \
+          cmake -S tests/sdk_consumer -B consumer-build -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_PREFIX_PATH="$PWD/stage-sdk"
           cmake --build consumer-build --parallel 2
-          LD_LIBRARY_PATH="$PWD/stage-sdk/lib" ./consumer-build/qlitemd_minimal
+          LD_LIBRARY_PATH="$PWD/stage-sdk/lib" ./consumer-build/qlitemd_sdk_consumer
 
       - name: Upload core SDK
         uses: actions/upload-artifact@v4

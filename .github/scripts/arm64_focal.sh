@@ -9,6 +9,7 @@ apt-get update
 apt-get install -y --no-install-recommends \
   build-essential \
   ca-certificates \
+  git \
   ninja-build \
   python3-pip \
   qtchooser \

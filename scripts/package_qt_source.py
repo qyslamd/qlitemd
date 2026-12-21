@@ -59,16 +59,17 @@ def stage_package(root: Path, stage: Path) -> None:
     copy_file(root / "docs" / "qt-widget.md", stage / "docs" / "qt-widget.md")
     copy_tree(root / "resources", stage / "resources")
     copy_tree(root / "src" / "mdhtml", stage / "src" / "mdhtml")
-    copy_tree(root / "src" / "markdown_view",
-              stage / "src" / "markdown_view")
-    copy_tree(root / "examples" / "qt_widget_minimal",
-              stage / "examples" / "qt_widget_minimal")
+    copy_tree(root / "src" / "qt_markdown_view",
+              stage / "src" / "qt_markdown_view")
+    copy_tree(root / "tests" / "qt_markdown_view_consumer",
+              stage / "tests" / "qt_markdown_view_consumer")
 
-    copy_tree(root / "3rdparty" / "md4c", stage / "3rdparty" / "md4c")
-    copy_tree(root / "3rdparty" / "litehtml",
-              stage / "3rdparty" / "litehtml")
-    copy_tree(root / "3rdparty" / "qlitehtml",
-              stage / "3rdparty" / "qlitehtml")
+    for archive in ("md4c-0.6.0.zip", "litehtml-0.10.tar.gz",
+                    "qlitehtml-180e3eb.tar.gz"):
+        copy_file(root / "3rdparty" / archive,
+                  stage / "3rdparty" / archive)
+    copy_tree(root / "3rdparty" / "patches",
+              stage / "3rdparty" / "patches")
     copy_tree(root / "3rdparty" / "quickjs-ng",
               stage / "3rdparty" / "quickjs-ng")
 
@@ -90,12 +91,12 @@ version: {project_version(root)}
 commit: {git_commit(root)}
 
 This package is for add_subdirectory() consumers. It contains the
-zero-Qt core, the Qt MarkdownView component and the pinned sources and
+zero-Qt core, the Qt QtMarkdownView component and the pinned sources and
 native backends needed by both. The qt_md_viewer application is not
 included.
 
 Quick start:
-  cmake -S examples/qt_widget_minimal -B build -G Ninja
+  cmake -S tests/qt_markdown_view_consumer -B build -G Ninja
     -DCMAKE_PREFIX_PATH=/path/to/Qt
   cmake --build build --parallel
 
@@ -104,7 +105,7 @@ Embedding in another project:
   set(QLITEMD_BUILD_MD_VIEWER OFF CACHE BOOL "" FORCE)
   set(QLITEMD_INSTALL OFF CACHE BOOL "" FORCE)
   add_subdirectory(path/to/qlitemd)
-  target_link_libraries(app PRIVATE qlitemd::markdown_view)
+  target_link_libraries(app PRIVATE qlitemd::qt_markdown_view)
 
 The consumer owns the Qt kit. For Qt 6 pass -DQLITEMD_QT_MAJOR=6.
 """

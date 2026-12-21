@@ -161,6 +161,15 @@ MdJsEngineStatus MdJsRuntime::status() const {
   return status;
 }
 
+int64_t MdJsRuntime::memory_bytes() const {
+  if (runtime_ == nullptr) {
+    return 0;
+  }
+  JSMemoryUsage usage{};
+  JS_ComputeMemoryUsage(runtime_, &usage);
+  return usage.malloc_size > 0 ? usage.malloc_size : usage.memory_used_size;
+}
+
 void MdJsRuntime::Abort() { FailLoad(); }
 
 void MdJsRuntime::SetInterruptFlag(std::atomic<bool>* flag) {

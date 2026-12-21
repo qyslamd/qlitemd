@@ -155,6 +155,15 @@ struct MdParseResult {
   bool parse_error = false;
 };
 
+// Runtime status of one render engine instance. Core-internal and C ABI
+// status queries share these semantics.
+struct MdEngineStatus {
+  bool loaded = false;
+  bool permanently_failed = false;
+  int64_t first_load_ms = 0;
+  int64_t memory_bytes = 0;
+};
+
 enum class MdRenderKind { Highlight, Formula, Mermaid };
 
 enum class MdAssetKind { Formula, Mermaid };

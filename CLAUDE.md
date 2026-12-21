@@ -15,7 +15,7 @@ Markdown -> mdhtml（零 Qt）-> HTML + SVG 资产
               \-> highlight.js: 语法高亮（QuickJS）
               \-> 公式: RaTeX（原生）/ QuickJS: MathJax，运行时切换
               \-> Mermaid: merman（原生）/ QuickJS: mermaid.js，运行时切换
-Qt 控件层（src/markdown_view）
+Qt 控件层（src/qt_markdown_view）
               \-> resvg/QtSvg 光栅化 -> qlitehtml/litehtml -> QWidget
 ```
 
@@ -30,7 +30,7 @@ Qt 控件层（src/markdown_view）
   同时编入，缺预编库时 configure 直接报错。公式与 Mermaid 通过
   `MdRenderOptions.formula_backend` / `mermaid_backend` 运行时切换：
   auto = 原生优先，单条公式或单图失败自动用 QuickJS 重试。SVG 光栅化
-  默认 resvg，可通过 `MarkdownView::SetSvgBackend()` 运行时切到 QtSvg。
+  默认 resvg，可通过 `QtMarkdownView::SetSvgBackend()` 运行时切到 QtSvg。
   merman 的 SVG 是 resvg-safe 产物。Windows 公式走 RaTeX
   （`3rdparty/ratex`）
 - Linux：库与测试由 CI（Ubuntu 24.04 + Qt 6.8.3）覆盖；
@@ -41,7 +41,7 @@ Qt 控件层（src/markdown_view）
   `workflow_dispatch` 时运行，不再随 push/PR 触发
 - 对外接口：`qlitemd_mdhtml`（静态 C++）与 `qlitemd_mdhtml_c`
   （共享 C ABI，异步 job、进度/取消、代码块与大纲访问器）；
-  `examples/avalonia_mdhtml` 用 P/Invoke 验证 C ABI 可被非 C++ GUI 调用
+  `apps/avalonia_md_viewer` 用 P/Invoke 验证 C ABI 可被非 C++ GUI 调用
 - Admonition：默认 MPE Callout（标记后同行文字是标题，支持 note/info/
   tip/important/warning/caution/danger/success/question）；可按渲染切到
   GitHub Admonition（标记单独成行，标题为类型名，仅五种）。MPE 模式的
@@ -135,7 +135,7 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build-linux --output-on-failure -L MA
 ctest --test-dir build --output-on-failure -L MARKDOWN
 ```
 
-- 改到 `src/mdhtml/` 或 `src/markdown_view/` 时只跑 `MARKDOWN` 测试组，不要全量。
+- 改到 `src/mdhtml/` 或 `src/qt_markdown_view/` 时只跑 `MARKDOWN` 测试组，不要全量。
 - Linux 无显示环境使用 `QT_QPA_PLATFORM=offscreen`。
 - 行为变更必须补可无头运行的测试。
 
@@ -152,7 +152,7 @@ cmake --install build
 静态库、共享 C ABI 库（DLL/SO 与导入库）、选中的原生后端 DLL、公开核心
 头文件和 `qlitemdConfig.cmake`（目标 `qlitemd::mdhtml` 与
 `qlitemd::mdhtml_c`）；`Licenses` 含项目与第三方许可证。Qt 控件
-`qlitemd::markdown_view` 不安装成二进制，以源码包 +
+`qlitemd::qt_markdown_view` 不安装成二进制，以源码包 +
 `add_subdirectory` 方式复用。`QLITEMD_INSTALL=OFF` 可跳过全部安装规则。
 
 ```bash
@@ -171,8 +171,8 @@ target_link_libraries(myapp PRIVATE qlitemd::mdhtml)
 target_link_libraries(myapp PRIVATE qlitemd::mdhtml_c)
 ```
 
-`examples/minimal` 是只依赖已安装核心 SDK 的最小零 Qt 控制台示例，
-也是 CI 的 install/consumer smoke 用例。`examples/avalonia_mdhtml`
+`tests/sdk_consumer` 是只依赖已安装核心 SDK 的最小零 Qt 控制台示例，
+也是 CI 的 install/consumer smoke 用例。`apps/avalonia_md_viewer`
 是 C ABI 的 .NET 10/Avalonia 验证程序，不属于发布产物。
 
 ### 格式
@@ -214,17 +214,17 @@ clang-format --dry-run --Werror <file>
 
 - `src/mdhtml/`：零 Qt 核心，目标名 `qlitemd_mdhtml`；C ABI 共享库
   目标名 `qlitemd_mdhtml_c`（源 `mdhtml_c.h/.cpp`）
-- `src/markdown_view/`：Qt Widget 组件，目标名 `qlitemd_markdown_view`
-  （别名 `qlitemd::markdown_view`），封装 qlitehtml、光栅化、缓存与主题
+- `src/qt_markdown_view/`：Qt Widget 组件，目标名 `qlitemd_qt_markdown_view`
+  （别名 `qlitemd::qt_markdown_view`），封装 qlitehtml、光栅化、缓存与主题
 - `resources/`：主题 CSS 与 JS 载荷；JS 由 `qjsc` 在构建期编成字节码
 - `apps/qt_md_viewer/`：FluentUI + QWindowKit 应用（递归文档树、书签、
   全文搜索、会话恢复；逻辑拆在 `document_index` / `bookmarks` /
   `reading_positions` / `text_search` / `navigation_history` / `side_panel`，
   窗口侧再拆出 search / session / bookmark / position 四个控制器；
   侧栏是 side_panel 容器 + documents / bookmarks / search 三个页面）
-- `examples/qt_widget_minimal/`：`add_subdirectory` 消费示例与 CI 冒烟
-- `examples/minimal/`：面向已安装 SDK 的零 Qt 控制台示例
-- `examples/avalonia_mdhtml/`：C ABI 的 .NET 10/Avalonia 验证程序
+- `tests/qt_markdown_view_consumer/`：`add_subdirectory` 消费示例与 CI 冒烟
+- `tests/sdk_consumer/`：面向已安装 SDK 的零 Qt 控制台示例
+- `apps/avalonia_md_viewer/`：C ABI 的 .NET 10/Avalonia 验证程序
 - `tests/mdhtml/`：核心无头 GoogleTest 测试
 - `tests/markdown_view/`：Qt 控件无头 GoogleTest 测试
 - `tests/qt_md_viewer/`：应用层模块与文档面板的无头测试
@@ -262,7 +262,7 @@ clang-format --dry-run --Werror <file>
 - `src/mdhtml/mdhtml_c.h` 是稳定的 C ABI 边界：必须能被 C11 编译，
   结构体用 `struct_size` 版本化，字符串为 UTF-8 NUL 结尾且归库所有；
   修改布局或调用约定要递增 `MDHTML_ABI_VERSION` 并同步测试与 README。
-- 不在 C++ 中硬编码界面样式；主题 CSS 放在 `resources/themes/`，
+- 不在 C++ 中硬编码界面样式；主题 CSS 放在 `src/qt_markdown_view/resources/themes/`，
   示例的 FluentUI 样式由 FluentUIStyle 负责。
 - 代码中禁止 emoji；应用图标统一放在应用自己的 qrc + SVG 资源里，
   不用 `QStyle` 标准图标。
@@ -347,7 +347,7 @@ clang-format --dry-run --Werror <file>
   - `QLITEMD_CORE_ONLY=ON` 构建非 Qt core SDK（Windows x86/x64、Linux
     x64/arm64），Linux 在 Ubuntu 20.04 容器中编译以保持 glibc 2.31 基线，
     由 `scripts/package_core_sdk.py` 校验并打包；
-  - 生成 `qt-src.zip` 并用 `examples/qt_widget_minimal` 冒烟；
+  - 生成 `qt-src.zip` 并用 `tests/qt_markdown_view_consumer` 冒烟；
   - 最后由 `publish` job 汇总所有 artifact 创建 GitHub Release。
 - 安装包脚本是 `scripts/installer/qt_md_viewer.iss`；使用 Inno Setup 6.x。
 - Release body 只取 CHANGELOG 里当前版本那一节，由
@@ -360,9 +360,9 @@ clang-format --dry-run --Werror <file>
   （各自附 `.sha256`）。
 - core SDK 包含 `qlitemd_mdhtml_c` 动态库、静态核心、公开头文件、
   `qlitemdConfig.cmake`、resvg/ratex/merman 预编库与许可证；每个平台
-  在 CI 中用 `examples/minimal` 校验。
+  在 CI 中用 `tests/sdk_consumer` 校验。
 - Qt 源码包由 `scripts/package_qt_source.py` 生成，并在发布 CI 中解压后用
-  `examples/qt_widget_minimal` 重新构建、跑 `--smoke` 验证。
+  `tests/qt_markdown_view_consumer` 重新构建、跑 `--smoke` 验证。
 - 发布构建：`resvg + ratex + QuickJS`，Mermaid 同时带 merman 与
   mermaid.js（运行时可切，默认 auto）。
 

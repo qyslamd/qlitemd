@@ -50,6 +50,7 @@ class MdJsRuntime {
   JSContext* context() const { return context_; }
   JSRuntime* runtime() const { return runtime_; }
   MdJsEngineStatus status() const;
+  int64_t memory_bytes() const;
 
   void set_on_fail(std::function<void(JSContext*)> on_fail);
   void SetRuntimeOpaque(void* opaque);

@@ -52,6 +52,8 @@ class MdMermaidEngine {
   // currently finishes the current diagram.
   void SetInterruptFlag(std::atomic<bool>* flag);
 
+  MdEngineStatus Status() const;
+
  private:
   std::unique_ptr<Impl> impl_;
 };

@@ -1,4 +1,4 @@
-/* md_viewer 原型阅读区（浅色）。通过 MarkdownView::SetThemeStyleSheet
+/* md_viewer 原型阅读区（浅色）。通过 QtMarkdownView::SetThemeStyleSheet
    注入；html/body 保持透明，页面底色由 SetPageBackground 控制 */
 
 html, body { background-color: transparent; }
