@@ -1,12 +1,12 @@
 #include "bridge.h"
 
 #include <litehtml.h>
-#include <litehtml/master_css.h>
 
 #include <algorithm>
 #include <cctype>
-#include <functional>
 #include <cstring>
+#include <functional>
+#include <litehtml/master_css.h>
 #include <memory>
 #include <string>
 #include <utility>
@@ -27,10 +27,9 @@ lp_rect ToRect(const litehtml::position& pos) {
 }
 
 lp_corners ToCorners(const litehtml::border_radiuses& r) {
-  return lp_corners{static_cast<int>(r.top_left_x),
-                    static_cast<int>(r.top_right_x),
-                    static_cast<int>(r.bottom_right_x),
-                    static_cast<int>(r.bottom_left_x)};
+  return lp_corners{
+      static_cast<int>(r.top_left_x), static_cast<int>(r.top_right_x),
+      static_cast<int>(r.bottom_right_x), static_cast<int>(r.bottom_left_x)};
 }
 
 // Mirrors container_qpainter's resolveUrl without QUrl: enough for
@@ -90,17 +89,16 @@ class BridgeContainer final : public litehtml::document_container {
     desc.weight = descr.weight;
     desc.italic = descr.style == litehtml::font_style_italic ? 1 : 0;
     desc.decoration = descr.decoration_line;
-    const uintptr_t font = callbacks_.create_font
-                               ? callbacks_.create_font(callbacks_.user, &desc,
-                                                        &metrics)
-                               : 0;
+    const uintptr_t font =
+        callbacks_.create_font
+            ? callbacks_.create_font(callbacks_.user, &desc, &metrics)
+            : 0;
     if (fm != nullptr) {
       fm->font_size = metrics.font_size > 0 ? metrics.font_size : desc.size_px;
       fm->height = metrics.height > 0 ? metrics.height : desc.size_px;
       fm->ascent = metrics.ascent > 0 ? metrics.ascent : desc.size_px * 3 / 4;
       fm->descent = metrics.descent > 0 ? metrics.descent : desc.size_px / 4;
-      fm->x_height =
-          metrics.x_height > 0 ? metrics.x_height : desc.size_px / 2;
+      fm->x_height = metrics.x_height > 0 ? metrics.x_height : desc.size_px / 2;
       fm->draw_spaces = true;
       fm->sub_shift =
           metrics.sub_shift > 0 ? metrics.sub_shift : desc.size_px / 5;
@@ -230,8 +228,7 @@ class BridgeContainer final : public litehtml::document_container {
   }
 
   void draw_borders(litehtml::uint_ptr hdc, const litehtml::borders& borders,
-                    const litehtml::position& draw_pos,
-                    bool root) override {
+                    const litehtml::position& draw_pos, bool root) override {
     (void)hdc;
     if (!callbacks_.draw_borders) {
       return;
@@ -293,15 +290,13 @@ class BridgeContainer final : public litehtml::document_container {
                       litehtml::text_transform tt) override {
     if (tt == litehtml::text_transform_capitalize ||
         tt == litehtml::text_transform_uppercase) {
-      std::transform(text.begin(), text.end(), text.begin(),
-                     [](unsigned char c) {
-                       return static_cast<char>(toupper(c));
-                     });
+      std::transform(
+          text.begin(), text.end(), text.begin(),
+          [](unsigned char c) { return static_cast<char>(toupper(c)); });
     } else if (tt == litehtml::text_transform_lowercase) {
-      std::transform(text.begin(), text.end(), text.begin(),
-                     [](unsigned char c) {
-                       return static_cast<char>(tolower(c));
-                     });
+      std::transform(
+          text.begin(), text.end(), text.begin(),
+          [](unsigned char c) { return static_cast<char>(tolower(c)); });
     }
   }
 
@@ -311,14 +306,15 @@ class BridgeContainer final : public litehtml::document_container {
       return;
     }
     const std::string resolved = ResolveUrl(url, baseurl);
-    const char* css = callbacks_.load_css(callbacks_.user, resolved.c_str(),
-                                          baseurl.c_str());
+    const char* css =
+        callbacks_.load_css(callbacks_.user, resolved.c_str(), baseurl.c_str());
     if (css != nullptr) {
       text = css;
       callbacks_.free_css(callbacks_.user, css);
     }
     const std::size_t slash = resolved.find_last_of('/');
-    baseurl = slash == std::string::npos ? std::string() : resolved.substr(0, slash);
+    baseurl =
+        slash == std::string::npos ? std::string() : resolved.substr(0, slash);
   }
 
   void set_clip(const litehtml::position& pos,
@@ -379,16 +375,17 @@ class BridgeContainer final : public litehtml::document_container {
   std::string caption_;
 };
 
-bool DeepestChildAtPoint(const litehtml::element::ptr& element,
-                         litehtml::pixel_t x, litehtml::pixel_t y,
-                         const std::function<bool(const litehtml::element::ptr&)>& action) {
+bool DeepestChildAtPoint(
+    const litehtml::element::ptr& element, litehtml::pixel_t x,
+    litehtml::pixel_t y,
+    const std::function<bool(const litehtml::element::ptr&)>& action) {
   if (!element) {
     return false;
   }
   const litehtml::position& placement = element->get_placement();
   const bool empty = placement.width == 0 && placement.height == 0;
-  const bool root_like = element->tag() == litehtml::_html_ ||
-                         element->tag() == litehtml::_body_;
+  const bool root_like =
+      element->tag() == litehtml::_html_ || element->tag() == litehtml::_body_;
   if (!empty && !root_like &&
       !(x >= placement.x && y >= placement.y &&
         x < placement.x + placement.width &&
@@ -479,9 +476,7 @@ LP_API lp_document* lp_document_create(const char* html, const char* base_url,
   return out;
 }
 
-LP_API void lp_document_destroy(lp_document* doc) {
-  delete doc;
-}
+LP_API void lp_document_destroy(lp_document* doc) { delete doc; }
 
 LP_API int lp_document_layout(lp_document* doc, int width, int height) {
   if (doc == nullptr || !doc->document) {
@@ -497,7 +492,9 @@ LP_API int lp_document_layout(lp_document* doc, int width, int height) {
 }
 
 LP_API int lp_document_width(lp_document* doc) { return doc ? doc->width : 0; }
-LP_API int lp_document_height(lp_document* doc) { return doc ? doc->height : 0; }
+LP_API int lp_document_height(lp_document* doc) {
+  return doc ? doc->height : 0;
+}
 
 LP_API void lp_document_draw(lp_document* doc, int scroll_x, int scroll_y,
                              lp_rect clip) {
@@ -518,10 +515,9 @@ LP_API int lp_document_anchor_y(lp_document* doc, const char* name) {
       ElementWithIdOrName(doc->document->root(), name);
   if (!element) {
     std::string lower(name);
-    std::transform(lower.begin(), lower.end(), lower.begin(),
-                   [](unsigned char c) {
-                     return static_cast<char>(tolower(c));
-                   });
+    std::transform(
+        lower.begin(), lower.end(), lower.begin(),
+        [](unsigned char c) { return static_cast<char>(tolower(c)); });
     element = ElementWithIdOrName(doc->document->root(), lower);
   }
   while (element) {
@@ -538,23 +534,21 @@ LP_API int lp_document_link_at(lp_document* doc, int doc_x, int doc_y,
                                int out_capacity) {
   (void)client_x;
   (void)client_y;
-  if (doc == nullptr || !doc->document || out == nullptr ||
-      out_capacity <= 0) {
+  if (doc == nullptr || !doc->document || out == nullptr || out_capacity <= 0) {
     return 0;
   }
   const char* href = nullptr;
-  DeepestChildAtPoint(
-      doc->document->root(), doc_x, doc_y,
-      [&href](const litehtml::element::ptr& element) {
-        for (litehtml::element::ptr current = element; current;
-             current = current->parent()) {
-          if (current->tag() == litehtml::_a_) {
-            href = current->get_attr("href");
-            return href != nullptr;
-          }
-        }
-        return false;
-      });
+  DeepestChildAtPoint(doc->document->root(), doc_x, doc_y,
+                      [&href](const litehtml::element::ptr& element) {
+                        for (litehtml::element::ptr current = element; current;
+                             current = current->parent()) {
+                          if (current->tag() == litehtml::_a_) {
+                            href = current->get_attr("href");
+                            return href != nullptr;
+                          }
+                        }
+                        return false;
+                      });
   if (href == nullptr) {
     return 0;
   }

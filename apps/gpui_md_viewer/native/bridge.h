@@ -16,9 +16,9 @@ extern "C" {
 typedef struct lp_font_desc {
   const char* family;  // UTF-8 CSS family list
   int size_px;
-  int weight;          // CSS font-weight, 100..900
-  int italic;          // 0/1
-  int decoration;      // bit 1 underline, 2 overline, 4 line-through
+  int weight;      // CSS font-weight, 100..900
+  int italic;      // 0/1
+  int decoration;  // bit 1 underline, 2 overline, 4 line-through
 } lp_font_desc;
 
 typedef struct lp_font_metrics {
@@ -63,10 +63,10 @@ typedef struct lp_callbacks {
 
   // Drawing callbacks. Coordinates are document pixels; the bridge applies
   // the scroll offset before calling back.
-  void (*draw_text)(void* user, const char* text, uintptr_t font,
-                    uint32_t rgba, lp_rect rect);
-  void (*draw_solid_fill)(void* user, lp_rect rect, lp_rect clip,
-                          uint32_t rgba, lp_corners radii);
+  void (*draw_text)(void* user, const char* text, uintptr_t font, uint32_t rgba,
+                    lp_rect rect);
+  void (*draw_solid_fill)(void* user, lp_rect rect, lp_rect clip, uint32_t rgba,
+                          lp_corners radii);
   // sides order: left, top, right, bottom
   void (*draw_borders)(void* user, lp_rect rect, const lp_border_side* sides,
                        lp_corners radii, int root);
