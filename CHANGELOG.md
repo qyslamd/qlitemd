@@ -6,6 +6,49 @@ Release for details.
 
 ## Unreleased
 
+## 0.9.2 - 2026-12-21
+
+### Added
+
+- Core C ABI now exposes `mdhtml_pipeline_status` / `mdhtml_service_status_init`
+  for per-lane worker, queue and engine status, `mdhtml_build_fingerprint` for
+  persistent cache invalidation, and stable numeric constants for block, asset,
+  Mermaid diagram, admonition and inline-flag values.
+- resvg is an optional public core SDK component with `qlitemd::resvg` and
+  `include/qlitemd/resvg.h`; the Qt sub-package can disable it at configure time
+  (`QLITEMD_QT_ENABLE_RESVG`) and falls back to QtSvg.
+- Layered source packages: `core-src`, `qt-markdown-view-src` and `full-src`
+  tarballs, plus a single multi-platform `qlitemd-<version>-core-sdk.tar.gz`.
+- `qlitemd_copy_runtime(target [RESVG|NO_RESVG])` is exported from the core SDK
+  CMake package; Linux `qlitemd_mdhtml_c` uses an `$ORIGIN` install rpath.
+- `qlitemd-qt-markdown-view` sub-package has an independent CMake entry,
+  movable theme resources and `tests/qt_markdown_view_consumer` smoke fixture.
+- `tests/sdk_consumer` validates an installed core SDK without tree targets.
+
+### Changed
+
+- **Breaking:** the Qt module moved to `src/qt_markdown_view`, public class
+  `MarkdownView` became `QtMarkdownView`, and the CMake target became
+  `qlitemd_qt_markdown_view` / `qlitemd::qt_markdown_view` (no legacy alias).
+- The Qt module now consumes only the core C ABI (`mdhtml_c.h`); legacy
+  QuickJS/highlight, formula and Mermaid renderers, `render_service` and
+  bytecode generation were removed from the Qt layer.
+- Themes moved into the Qt sub-package and each GUI app owns its theme copies.
+- litehtml/md4c/qlitehtml are extracted from pinned source archives and patched
+  during configure; upstream archives replace checked-in source trees.
+- Avalonia validation harness moved to `apps/avalonia_md_viewer`; examples
+  directory was removed.
+- Release workflow publishes one unified core SDK tar.gz and layered source
+  packages; `tests/sdk_consumer` and `tests/qt_markdown_view_consumer` replace
+  the old examples.
+
+### Removed
+
+- `examples/minimal`, `examples/qt_widget_minimal`, `examples/avalonia_mdhtml`,
+  and the old per-platform core SDK zip / `qt-src.zip` release artifacts.
+- `qlitemd::mdhtml` static library, C++ core headers and backend import
+  libraries from the installed core SDK.
+
 ## 0.9.1 - 2026-12-21
 
 ### Added
