@@ -68,6 +68,7 @@ struct MdViewerSettings {
   MarkdownAdmonitionMode admonition_mode = MarkdownAdmonitionMode::kMpe;
   MarkdownMermaidBackend mermaid_backend = MarkdownMermaidBackend::kAuto;
   MarkdownFormulaBackend formula_backend = MarkdownFormulaBackend::kAuto;
+  MarkdownSvgBackend svg_backend = MarkdownSvgBackend::kResvg;
   bool formula_rendering = true;
   bool mermaid_rendering = true;
   bool persistent_cache = true;

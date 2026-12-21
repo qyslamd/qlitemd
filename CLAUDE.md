@@ -25,15 +25,18 @@ Qt 控件层（src/markdown_view）
   - WSL：Qt 5.12.8 x64
 - 开发期本地只跑 Qt 5.15.2 x86；其余组合在功能完成后交给 GitHub CI
 - Qt 支持目标：Qt 5.12.x ~ Qt 6.12.x（当前实测覆盖以上矩阵）
-- 后端：编译期只剩 `QLITEMD_SVG_BACKEND=resvg|qtsvg`。公式与 Mermaid
-  编译全量（RaTeX/merman + MathJax/mermaid.js 同时编入），渲染时按
+- 后端：所有后端始终编译进构建，没有编译期后端开关。QuickJS
+  （highlight.js/MathJax/mermaid.js）、RaTeX、merman、resvg、QtSvg
+  同时编入，缺预编库时 configure 直接报错。公式与 Mermaid 通过
   `MdRenderOptions.formula_backend` / `mermaid_backend` 运行时切换：
-  auto = 原生优先，单条公式或单图失败自动用 QuickJS 重试；请求了未编入
-  的后端会退化到另一个。merman 的 SVG 是 resvg-safe 产物。Windows
-  公式走 RaTeX（`3rdparty/ratex`）
+  auto = 原生优先，单条公式或单图失败自动用 QuickJS 重试。SVG 光栅化
+  默认 resvg，可通过 `MarkdownView::SetSvgBackend()` 运行时切到 QtSvg。
+  merman 的 SVG 是 resvg-safe 产物。Windows 公式走 RaTeX
+  （`3rdparty/ratex`）
 - Linux：库与测试由 CI（Ubuntu 24.04 + Qt 6.8.3）覆盖；
   `qt_md_viewer` 运行时尚未验证；原生后端提供 win-x64/x86 与 linux-x64，
-  linux-arm64 回退 QuickJS/QtSvg
+  linux-arm64 已提供原生预编库（由 rust-ffi-arm64 workflow 在 Ubuntu
+  20.04.6 arm64 容器构建）
 - arm64 Focal（Qt 5.12.8，QEMU）很慢，CI 仅在手动
   `workflow_dispatch` 时运行，不再随 push/PR 触发
 - 对外接口：`qlitemd_mdhtml`（静态 C++）与 `qlitemd_mdhtml_c`
@@ -217,9 +220,6 @@ clang-format --dry-run --Werror <file>
 - `src/markdown_view/`：Qt Widget 组件，目标名 `qlitemd_markdown_view`
   （别名 `qlitemd::markdown_view`），封装 qlitehtml、光栅化、缓存与主题
 - `resources/`：主题 CSS 与 JS 载荷；JS 由 `qjsc` 在构建期编成字节码
-- `apps/qt_md_observatory/`：内容感知阅读器（工作区、块表仪表、命令面板；
-  不用 FluentUI，只用 QWindowKit；Windows 顶层默认构建，
-  option `QLITEMD_BUILD_QT_MD_OBSERVATORY`）
 - `apps/qt_md_viewer/`：FluentUI + QWindowKit 应用（递归文档树、书签、
   全文搜索、会话恢复；逻辑拆在 `document_index` / `bookmarks` /
   `reading_positions` / `text_search` / `navigation_history` / `side_panel`，

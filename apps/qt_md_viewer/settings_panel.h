@@ -76,6 +76,7 @@ class SettingsPanel : public QWidget {
   QComboBox* admonition_mode_ = nullptr;
   QComboBox* mermaid_backend_ = nullptr;
   QComboBox* formula_backend_ = nullptr;
+  QComboBox* svg_backend_ = nullptr;
   QCheckBox* code_line_numbers_ = nullptr;
   QCheckBox* formula_rendering_ = nullptr;
   QCheckBox* mermaid_rendering_ = nullptr;

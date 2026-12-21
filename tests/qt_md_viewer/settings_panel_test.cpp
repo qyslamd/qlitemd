@@ -60,6 +60,8 @@ TEST(SettingsPanelLayoutTest, HasCategoryNavAndPages) {
   EXPECT_NE(panel.findChild<QWidget*>(QStringLiteral("persistentCacheCheck")),
             nullptr);
   EXPECT_NE(panel.findChild<QWidget*>(QStringLiteral("traceCheck")), nullptr);
+  EXPECT_NE(panel.findChild<QWidget*>(QStringLiteral("svgBackendCombo")),
+            nullptr);
 }
 
 TEST(ShellLayoutTest, DefaultMetricsKeepThreeColumnsBalanced) {

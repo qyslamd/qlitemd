@@ -31,6 +31,7 @@ constexpr char kKeyCodeLineNumbers[] = "render/code_line_numbers";
 constexpr char kKeyAdmonitionMode[] = "render/admonition_mode";
 constexpr char kKeyMermaidBackend[] = "render/mermaid_backend";
 constexpr char kKeyFormulaBackend[] = "render/formula_backend";
+constexpr char kKeySvgBackend[] = "render/svg_backend";
 constexpr char kKeyFormula[] = "render/formula";
 constexpr char kKeyMermaid[] = "render/mermaid";
 constexpr char kKeyPersistentCache[] = "render/persistent_cache";
@@ -143,6 +144,10 @@ void MdViewerSettings::Load() {
           .value(kKeyFormulaBackend,
                  static_cast<int>(MarkdownFormulaBackend::kAuto))
           .toInt());
+  svg_backend = static_cast<MarkdownSvgBackend>(
+      settings
+          .value(kKeySvgBackend, static_cast<int>(MarkdownSvgBackend::kResvg))
+          .toInt());
   formula_rendering = settings.value(kKeyFormula, true).toBool();
   mermaid_rendering = settings.value(kKeyMermaid, true).toBool();
   persistent_cache = settings.value(kKeyPersistentCache, true).toBool();
@@ -175,6 +180,7 @@ void MdViewerSettings::ResetPreferences() {
   admonition_mode = defaults.admonition_mode;
   mermaid_backend = defaults.mermaid_backend;
   formula_backend = defaults.formula_backend;
+  svg_backend = defaults.svg_backend;
   formula_rendering = defaults.formula_rendering;
   mermaid_rendering = defaults.mermaid_rendering;
   persistent_cache = defaults.persistent_cache;
@@ -206,6 +212,7 @@ void MdViewerSettings::Save() const {
   settings.setValue(kKeyAdmonitionMode, static_cast<int>(admonition_mode));
   settings.setValue(kKeyMermaidBackend, static_cast<int>(mermaid_backend));
   settings.setValue(kKeyFormulaBackend, static_cast<int>(formula_backend));
+  settings.setValue(kKeySvgBackend, static_cast<int>(svg_backend));
   settings.setValue(kKeyFormula, formula_rendering);
   settings.setValue(kKeyMermaid, mermaid_rendering);
   settings.setValue(kKeyPersistentCache, persistent_cache);

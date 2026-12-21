@@ -307,6 +307,8 @@ QVariant MdViewerWindow::TabSettingsForTest(const QVariant& index) const {
                static_cast<int>(view->formula_backend()));
   state.insert(QStringLiteral("mermaid_backend"),
                static_cast<int>(view->mermaid_backend()));
+  state.insert(QStringLiteral("svg_backend"),
+               static_cast<int>(view->svg_backend()));
   state.insert(QStringLiteral("cache_directory"),
                view->render_context().options().cache_directory);
   state.insert(QStringLiteral("theme"), static_cast<int>(view->theme()));
@@ -435,6 +437,7 @@ void MdViewerWindow::ApplyGlobalSettings(DocumentTab* tab) {
   view->SetAdmonitionMode(settings_->admonition_mode);
   view->SetMermaidBackend(settings_->mermaid_backend);
   view->SetFormulaBackend(settings_->formula_backend);
+  view->SetSvgBackend(settings_->svg_backend);
   view->SetFormulaRenderingEnabled(settings_->formula_rendering);
   view->SetMermaidRenderingEnabled(settings_->mermaid_rendering);
   view->SetPersistentRenderCacheEnabled(settings_->persistent_cache);
@@ -649,6 +652,7 @@ void MdViewerWindow::CaptureGlobalSettings(DocumentTab* tab) {
   settings_->admonition_mode = view->admonition_mode();
   settings_->mermaid_backend = view->mermaid_backend();
   settings_->formula_backend = view->formula_backend();
+  settings_->svg_backend = view->svg_backend();
   settings_->formula_rendering = view->formula_rendering_enabled();
   settings_->mermaid_rendering = view->mermaid_rendering_enabled();
   settings_->persistent_cache = view->persistent_render_cache_enabled();

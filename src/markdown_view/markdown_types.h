@@ -126,6 +126,13 @@ enum class MarkdownFormulaBackend {
   kQuickjs = 2,
 };
 
+// SVG 光栅化后端的运行时选择。QtSvg 对当前公式/Mermaid SVG 支持不完整，
+// 因此默认使用 resvg；需要兼容旧行为时可由用户切换到 QtSvg。
+enum class MarkdownSvgBackend {
+  kResvg = 0,
+  kQtSvg = 1,
+};
+
 struct MarkdownRenderOptions {
   bool code_line_numbers = false;
   MarkdownAdmonitionMode admonition_mode = MarkdownAdmonitionMode::kMpe;

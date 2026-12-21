@@ -212,17 +212,17 @@ Windows 构建会在 `build/bin/` 生成 `run_qt_md_viewer.bat`，脚本已设�
 - `QLITEMD_BUILD_TESTS`：构建测试（顶层默认 `ON`）
 - `QLITEMD_INSTALL`：生成安装规则（顶层默认 `ON`；以
   `add_subdirectory` 嵌入时默认 `OFF`）
-- `QLITEMD_SVG_BACKEND`：`resvg`（Windows 默认）或 `qtsvg`
 
-公式与 Mermaid 都没有编译期后端开关：平台有预编库时 RaTeX/merman 与
-MathJax/QuickJS/mermaid.js 一起编入，渲染时通过
-`MdRenderOptions::formula_backend` / `mermaid_backend`（C ABI 同名字段）
-选择 `auto`、`native` 或 `quickjs`。`auto` 先试原生后端，单条公式或
-单张图失败再回退 QuickJS。
+所有后端都固定编译进构建，不提供编译期后端开关：QuickJS（highlight.js、
+MathJax、mermaid.js）、RaTeX、merman、resvg 与 QtSvg 始终同时编入。
+公式与 Mermaid 在运行时通过 `MdRenderOptions::formula_backend` /
+`mermaid_backend`（C ABI 同名字段）选择 `auto`、`native` 或 `quickjs`；
+`auto` 先试原生后端，单条公式或单张图失败再回退 QuickJS。SVG 光栅化默认
+使用 resvg，可通过 `MarkdownView::SetSvgBackend()` 在运行时切换到
+QtSvg（qt_md_viewer 设置面板会持久化该选择）。
 
-原生后端以预编 DLL 形式放在 `3rdparty/resvg/`、`3rdparty/merman/` 与
-`3rdparty/ratex/`，普通构建不需要 Rust。平台缺原生库时自动回退到
-QuickJS/QtSvg。
+原生后端以预编库形式放在 `3rdparty/resvg/`、`3rdparty/merman/` 与
+`3rdparty/ratex/`，普通构建不需要 Rust。
 
 ## 测试
 

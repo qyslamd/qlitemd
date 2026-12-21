@@ -337,7 +337,8 @@ TEST(MarkdownViewActionsTest, ImageInfoMapsFormulaToken) {
   MarkdownView view;
   ASSERT_TRUE(SetContentAndWait(view, QStringLiteral("$x^2$\n"), QString()));
   const QString key = FormulaRenderKey(QStringLiteral("x^2"), false,
-                                       ThemeFormulaColor(view.theme()));
+                                       ThemeFormulaColor(view.theme())) +
+                      QStringLiteral("|svg:resvg");
   const QUrl token(MakeImageToken(QStringLiteral("f/"), key));
   const std::optional<MarkdownImageInfo> info = view.ImageInfo(token);
   ASSERT_TRUE(info.has_value());

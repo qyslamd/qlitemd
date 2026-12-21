@@ -134,21 +134,9 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     Qt${QT_VERSION_MAJOR}::PrintSupport
 )
 
-if(TARGET qlitemd::ratex)
-    set(_md_viewer_formula_label "formula:auto")
-else()
-    set(_md_viewer_formula_label "QuickJS")
-endif()
-if(TARGET qlitemd::merman)
-    set(_md_viewer_mermaid_label "mermaid:auto")
-else()
-    set(_md_viewer_mermaid_label "QuickJS")
-endif()
-if(QLITEMD_SVG_BACKEND STREQUAL "resvg")
-    set(_md_viewer_svg_label "resvg")
-else()
-    set(_md_viewer_svg_label "QtSvg")
-endif()
+set(_md_viewer_formula_label "formula:auto")
+set(_md_viewer_mermaid_label "mermaid:auto")
+set(_md_viewer_svg_label "svg:resvg/qtsvg")
 target_compile_definitions(${TARGET_NAME} PRIVATE
     APP_UI_FLUENT
     UNICODE

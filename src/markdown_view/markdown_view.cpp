@@ -42,9 +42,7 @@
 #include "md_pipeline.h"
 #include "md_types.h"
 #include "mermaid_renderer.h"
-#if defined(QLITEMD_MDHTML_SVG_QTSVG)
 #include "mermaid_svg_cleanup.h"
-#endif
 #include "qlitehtmlwidget.h"
 #include "qt_md_font_metrics.h"
 #include "render_cache.h"
@@ -361,48 +359,60 @@ QString AssetKindName(const MdAsset& asset) {
 
 // Keep the adapter's historical mj: token scheme: public APIs, the qlitehtml
 // pixmap callback and ExportHtml all key on it.
+QString SvgBackendKey(MarkdownSvgBackend backend) {
+  return backend == MarkdownSvgBackend::kQtSvg ? QStringLiteral("qtsvg")
+                                               : QStringLiteral("resvg");
+}
+
 QString AssetToken(const MdAsset& asset, MarkdownTheme theme,
                    const QColor& formula_color,
                    MarkdownMermaidBackend mermaid_backend,
-                   MarkdownFormulaBackend formula_backend) {
+                   MarkdownFormulaBackend formula_backend,
+                   MarkdownSvgBackend svg_backend) {
   if (asset.kind == MdAssetKind::Formula) {
     return MakeImageToken(
         QStringLiteral("f/"),
         FormulaRenderKey(QString::fromStdString(asset.source), asset.display,
-                         formula_color, formula_backend));
+                         formula_color, formula_backend) +
+            QStringLiteral("|svg:") + SvgBackendKey(svg_backend));
   }
   return MakeImageToken(QStringLiteral("m/"),
                         MermaidRenderKey(QString::fromStdString(asset.source),
-                                         theme, mermaid_backend));
+                                         theme, mermaid_backend) +
+                            QStringLiteral("|svg:") +
+                            SvgBackendKey(svg_backend));
 }
 
 QString AssetDiskKey(const MdAsset& asset, MarkdownTheme theme,
                      const QColor& formula_color,
                      MarkdownMermaidBackend mermaid_backend,
-                     MarkdownFormulaBackend formula_backend) {
+                     MarkdownFormulaBackend formula_backend,
+                     MarkdownSvgBackend svg_backend) {
   if (asset.kind == MdAssetKind::Formula) {
     return MakeRenderCacheKey(
         QStringLiteral("formula"),
         QString::fromStdString(asset.source).trimmed(),
         FormulaRenderKey(QString::fromStdString(asset.source), asset.display,
-                         formula_color, formula_backend));
+                         formula_color, formula_backend) +
+            QStringLiteral("|svg:") + SvgBackendKey(svg_backend));
   }
-  return MakeRenderCacheKey(QStringLiteral("mermaid"),
-                            QString::fromStdString(asset.source),
-                            MermaidRenderVariant(theme, mermaid_backend));
+  return MakeRenderCacheKey(
+      QStringLiteral("mermaid"), QString::fromStdString(asset.source),
+      MermaidRenderVariant(theme, mermaid_backend) + QStringLiteral("|svg:") +
+          SvgBackendKey(svg_backend));
 }
 
-bool RasterizeAssetSvg(const MdAsset& asset, QImage* image, QString* error) {
+bool RasterizeAssetSvg(const MdAsset& asset, MarkdownSvgBackend svg_backend,
+                       QImage* image, QString* error) {
   QString svg = QString::fromStdString(asset.image.svg);
-#if defined(QLITEMD_MDHTML_SVG_QTSVG)
   // QtSvg needs the compatibility pass the old Mermaid renderer applied;
   // resvg consumes merman's output as-is.
-  if (asset.kind == MdAssetKind::Mermaid) {
+  if (svg_backend == MarkdownSvgBackend::kQtSvg &&
+      asset.kind == MdAssetKind::Mermaid) {
     svg = CleanSvg(svg);
     svg = InlineSvgCss(svg, MermaidFontFamily());
     svg = InlineSvgMarkers(svg);
   }
-#endif
   qreal scale = 2.0;
   constexpr qreal kMaxRasterPixels = 4096.0 * 4096.0;
   const qreal area = qreal(asset.image.width) * qreal(asset.image.height);
@@ -411,7 +421,7 @@ bool RasterizeAssetSvg(const MdAsset& asset, QImage* image, QString* error) {
   }
   return RasterizeSvg(svg.toUtf8(),
                       QSizeF(asset.image.width, asset.image.height), scale,
-                      MermaidFontFamily(), image, error);
+                      MermaidFontFamily(), image, error, svg_backend);
 }
 
 QByteArray EncodePngImage(const QImage& image) {
@@ -431,13 +441,15 @@ void PrepareCoreAssets(const MdHtmlResult& result, MarkdownTheme theme,
                        const QColor& formula_color,
                        MarkdownFormulaBackend formula_backend,
                        MarkdownMermaidBackend mermaid_backend,
+                       MarkdownSvgBackend svg_backend,
                        const RenderCacheConfig& formula_config,
                        const RenderCacheConfig& mermaid_config,
                        MdViewCorePrepared* prepared) {
   prepared->body_html = QString::fromStdString(result.html);
   for (const MdAsset& asset : result.assets) {
-    const QString token = AssetToken(asset, theme, formula_color,
-                                     mermaid_backend, formula_backend);
+    const QString token =
+        AssetToken(asset, theme, formula_color, mermaid_backend,
+                   formula_backend, svg_backend);
     MdViewPreparedAsset entry;
     entry.token = token;
     if (asset.kind == MdAssetKind::Formula) {
@@ -453,8 +465,9 @@ void PrepareCoreAssets(const MdHtmlResult& result, MarkdownTheme theme,
     const QString kind_name = AssetKindName(asset);
     const RenderCacheConfig& config =
         asset.kind == MdAssetKind::Formula ? formula_config : mermaid_config;
-    const QString disk_key = AssetDiskKey(asset, theme, formula_color,
-                                          mermaid_backend, formula_backend);
+    const QString disk_key =
+        AssetDiskKey(asset, theme, formula_color, mermaid_backend,
+                     formula_backend, svg_backend);
     CachedImage cached;
     if (config.enabled &&
         LoadRenderCacheEntry(config, kind_name, disk_key, &cached) &&
@@ -475,7 +488,7 @@ void PrepareCoreAssets(const MdHtmlResult& result, MarkdownTheme theme,
 
     if (entry.image.isNull()) {
       QString raster_error;
-      if (!RasterizeAssetSvg(asset, &entry.image, &raster_error) ||
+      if (!RasterizeAssetSvg(asset, svg_backend, &entry.image, &raster_error) ||
           entry.image.isNull()) {
         if (asset.kind == MdAssetKind::Formula) {
           ++prepared->formula_failures;
@@ -1194,6 +1207,14 @@ void MarkdownView::SetFormulaBackend(MarkdownFormulaBackend backend) {
   ReapplyDocument();
 }
 
+void MarkdownView::SetSvgBackend(MarkdownSvgBackend backend) {
+  if (svg_backend_ == backend) {
+    return;
+  }
+  svg_backend_ = backend;
+  ReapplyDocument();
+}
+
 void MarkdownView::SetAdmonitionMode(MarkdownAdmonitionMode mode) {
   if (admonition_mode_ == mode) {
     return;
@@ -1412,6 +1433,7 @@ void MarkdownView::StartRender(quint64 request_id) {
   const MarkdownTheme theme = theme_;
   const MarkdownFormulaBackend formula_backend = formula_backend_;
   const MarkdownMermaidBackend mermaid_backend = mermaid_backend_;
+  const MarkdownSvgBackend svg_backend = svg_backend_;
   const std::string markdown = markdown_.toUtf8().toStdString();
   std::shared_ptr<MdRenderJob> job = CorePipeline().RenderAsync(
       markdown, options,
@@ -1439,12 +1461,12 @@ void MarkdownView::StartRender(quint64 request_id) {
   // The core job owns its own coordinator thread; this thread only waits and
   // rasterizes SVG assets (QImage work is safe off the GUI thread).
   std::thread([self, request_id, job, theme, formula_color, formula_backend,
-               mermaid_backend, formula_config, mermaid_config]() {
+               mermaid_backend, svg_backend, formula_config, mermaid_config]() {
     auto result = std::make_shared<MdHtmlResult>(job->Wait());
     auto prepared = std::make_shared<MdViewCorePrepared>();
     PrepareCoreAssets(*result, theme, formula_color, formula_backend,
-                      mermaid_backend, formula_config, mermaid_config,
-                      prepared.get());
+                      mermaid_backend, svg_backend, formula_config,
+                      mermaid_config, prepared.get());
     if (self.isNull()) {
       return;
     }

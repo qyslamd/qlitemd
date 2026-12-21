@@ -92,11 +92,7 @@ foreach(entry "md_hl:highlight.min.js"
     list(APPEND MARKDOWN_BYTECODE_SRCS "${c_file}")
 endforeach()
 
-if(TARGET qlitemd::merman)
-    list(APPEND TARGET_SRCS merman_renderer.cpp)
-else()
-    list(APPEND TARGET_SRCS merman_renderer_stub.cpp)
-endif()
+list(APPEND TARGET_SRCS merman_renderer.cpp)
 list(APPEND TARGET_SRCS js_runtime.cpp js_runtime.h markdown_bytecode.h)
 
 add_library(${TARGET_NAME} STATIC
@@ -124,46 +120,22 @@ target_link_libraries(${TARGET_NAME}
     qlitemd_mdhtml
     md4c
     Qt${QT_VERSION_MAJOR}::Svg
+    qlitemd::resvg
+    qlitemd::merman
+    qlitemd::ratex
+    qjs
 )
-if(QLITEMD_SVG_BACKEND STREQUAL "qtsvg")
-    target_compile_definitions(${TARGET_NAME} PRIVATE
-        QLITEMD_MDHTML_SVG_QTSVG=1)
-endif()
-if(QLITEMD_SVG_BACKEND STREQUAL "resvg")
-    target_link_libraries(${TARGET_NAME} PRIVATE qlitemd::resvg)
-endif()
-if(TARGET qlitemd::merman)
-    target_link_libraries(${TARGET_NAME} PRIVATE qlitemd::merman)
-endif()
-if(TARGET qlitemd::ratex)
-    target_link_libraries(${TARGET_NAME} PRIVATE qlitemd::ratex)
-endif()
-target_link_libraries(${TARGET_NAME} PRIVATE qjs)
 
 target_include_directories(${TARGET_NAME} PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-# PUBLIC：决定 FormulaEngineState/MermaidEngineState 是否存在 JS 成员
+# 所有后端始终编入：QuickJS（highlight/MathJax/mermaid.js）、RaTeX、
+# merman、resvg；运行时按选项切换。这些宏仅用于头文件布局，不再是构建开关。
 target_compile_definitions(${TARGET_NAME} PUBLIC
-    QLITEMD_HAS_QUICKJS=1)
-if(TARGET qlitemd::ratex)
-    # PUBLIC：该宏决定 FormulaEngineState 的成员布局，所有包含
-    # markdown_engine_state.h 的 TU 必须看到同一个值
-    target_compile_definitions(${TARGET_NAME} PUBLIC
-        QLITEMD_FORMULA_RATEX=1)
-endif()
-if(QLITEMD_SVG_BACKEND STREQUAL "resvg")
-    target_compile_definitions(${TARGET_NAME} PRIVATE
-        QLITEMD_SVG_BACKEND_RESVG=1)
-endif()
-if(TARGET qlitemd::merman)
-    # PUBLIC：该宏决定 markdown_engine_state.h 里 MermaidEngineState 的
-    # 成员布局，所有包含该头的 TU（测试/使用方）必须看到同一个值，
-    # 否则同一类型在两侧布局不同（ODR 违规，运行期崩溃）
-    target_compile_definitions(${TARGET_NAME} PUBLIC
-        QLITEMD_MERMAID_MERMAN=1)
-endif()
+    QLITEMD_HAS_QUICKJS=1
+    QLITEMD_FORMULA_RATEX=1
+    QLITEMD_MERMAID_MERMAN=1)
 if(TARGET qlitemd_runtime_dlls)
     add_dependencies(${TARGET_NAME} qlitemd_runtime_dlls)
 endif()

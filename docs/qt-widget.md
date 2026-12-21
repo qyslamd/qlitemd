@@ -39,13 +39,12 @@ application shell code and are not part of the widget.
 | `QLITEMD_BUILD_TESTS` | top-level `ON` | Build the GoogleTest suites |
 | `QLITEMD_INSTALL` | top-level `ON` | Generate install rules |
 | `QLITEMD_QT_MAJOR` | inferred or `5` | Qt major version |
-| `QLITEMD_SVG_BACKEND` | `resvg` | `resvg` or `qtsvg` |
 
-Formulas and Mermaid have no build-time backend switch. RaTeX/merman (when
-the platform has their prebuilt libraries) and
-MathJax/QuickJS/mermaid.js are all compiled in; use
+All backends are compiled in with no build-time backend switch: QuickJS
+(highlight.js, MathJax, mermaid.js), RaTeX, merman, resvg and QtSvg. Use
 `MarkdownView::SetFormulaBackend()` and `SetMermaidBackend()` to choose
-auto/native/QuickJS at run time.
+auto/native/QuickJS at run time. SVG rasterization defaults to resvg; use
+`MarkdownView::SetSvgBackend()` to switch to QtSvg at run time.
 
 A selected native backend's DLL/SO must be next to the host executable at
 runtime, or found through `PATH`/`LD_LIBRARY_PATH`. qlitemd stages the

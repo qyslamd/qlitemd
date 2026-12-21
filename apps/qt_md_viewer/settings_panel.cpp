@@ -346,6 +346,25 @@ void SettingsPanel::initUi() {
   }
   {
     const QString description = QStringLiteral(
+        "resvg：当前公式/Mermaid SVG 的默认光栅化后端；"
+        "QtSvg：兼容旧环境，部分 SVG 可能渲染失败");
+    QHBoxLayout* right = AddSettingRow(engines_layout, engines_card,
+                                       tr("SVG Rasterizer"), description);
+    svg_backend_ = new QComboBox(engines_card);
+    svg_backend_->setObjectName(QStringLiteral("svgBackendCombo"));
+    svg_backend_->setFixedWidth(220);
+    svg_backend_->setToolTip(description);
+    svg_backend_->addItem(tr("resvg (default)"),
+                          static_cast<int>(MarkdownSvgBackend::kResvg));
+    svg_backend_->addItem(tr("QtSvg"),
+                          static_cast<int>(MarkdownSvgBackend::kQtSvg));
+    const int index =
+        svg_backend_->findData(static_cast<int>(view_->svg_backend()));
+    svg_backend_->setCurrentIndex(index >= 0 ? index : 0);
+    right->addWidget(svg_backend_);
+  }
+  {
+    const QString description = QStringLiteral(
         "MPE：标记后同一行文字作为标题，支持 info 等更多类型；"
         "GitHub：标记须单独成行，仅支持五种类型");
     QHBoxLayout* right = AddSettingRow(engines_layout, engines_card,
@@ -528,6 +547,7 @@ void SettingsPanel::SetPreferences(const MdViewerSettings& settings) {
   select_data(admonition_mode_, static_cast<int>(settings.admonition_mode));
   select_data(mermaid_backend_, static_cast<int>(settings.mermaid_backend));
   select_data(formula_backend_, static_cast<int>(settings.formula_backend));
+  select_data(svg_backend_, static_cast<int>(settings.svg_backend));
   auto set_check = [](QCheckBox* check, bool value) {
     if (check == nullptr) {
       return;
@@ -625,6 +645,15 @@ void SettingsPanel::initSignals() {
             }
             view_->SetMermaidBackend(static_cast<MarkdownMermaidBackend>(
                 mermaid_backend_->itemData(index).toInt()));
+            emit settingsChanged();
+          });
+  connect(svg_backend_, QOverload<int>::of(&QComboBox::currentIndexChanged),
+          this, [this](int index) {
+            if (index < 0 || view_ == nullptr) {
+              return;
+            }
+            view_->SetSvgBackend(static_cast<MarkdownSvgBackend>(
+                svg_backend_->itemData(index).toInt()));
             emit settingsChanged();
           });
   connect(persistent_cache_, &QCheckBox::toggled, this, [this](bool on) {

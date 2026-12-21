@@ -63,8 +63,7 @@ jobs:
           $output = & cmake -S . -B build -G Ninja `
             -DCMAKE_BUILD_TYPE=RelWithDebInfo `
             "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" `
-            "-DQLITEMD_QT_MAJOR=${{ matrix.qt_major }}" `
-            -DQLITEMD_SVG_BACKEND=resvg 2>&1 |
+            "-DQLITEMD_QT_MAJOR=${{ matrix.qt_major }}" 2>&1 |
             Tee-Object -FilePath configure.log
           if ($LASTEXITCODE -ne 0) {
             $tail = ($output | Select-Object -Last 15) -join "%0A"
@@ -129,7 +128,6 @@ jobs:
           cmake -S . -B build-core -G Ninja
           -DCMAKE_BUILD_TYPE=RelWithDebInfo
           -DQLITEMD_CORE_ONLY=ON
-          -DQLITEMD_SVG_BACKEND=qtsvg
 
       - name: Build
         run: cmake --build build-core --parallel
@@ -159,21 +157,9 @@ jobs:
             xargs clang-format --dry-run --Werror
 
   linux:
-    name: Linux Qt6 (x64, ${{ matrix.svg_backend }})
+    name: Linux Qt6 (x64)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - svg_backend: resvg
-            backend_args: >-
-              -DQLITEMD_SVG_BACKEND=resvg
-          - svg_backend: qtsvg
-            backend_args: >-
-              -DQLITEMD_SVG_BACKEND=qtsvg
-          - svg_backend: default
-            backend_args: ""
 
     steps:
       - name: Check out
@@ -197,7 +183,6 @@ jobs:
           -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
           -DQLITEMD_QT_MAJOR=6
           -DQLITEMD_BUILD_QT_MD_VIEWER=OFF
-          ${{ matrix.backend_args }}
 
       - name: Build
         run: cmake --build build --parallel

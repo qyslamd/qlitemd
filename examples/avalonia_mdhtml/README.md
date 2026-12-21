@@ -21,7 +21,6 @@ developer build is Qt x86. From a Visual Studio x64 developer prompt:
 cmake -S . -B build_core_x64 -G Ninja `
   -DCMAKE_BUILD_TYPE=RelWithDebInfo `
   -DQLITEMD_CORE_ONLY=ON `
-  -DQLITEMD_SVG_BACKEND=resvg
 cmake --build build_core_x64 --parallel 2
 ```
 

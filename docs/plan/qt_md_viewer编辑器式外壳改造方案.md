@@ -112,5 +112,4 @@ QMainWindow
 
 - 不改 `FluentWindowFrame` / `FluentTitleBar`（除既有补丁外）；
 - 不新增侧栏头部动作按钮（打开/刷新继续走菜单与命令面板）；
-- 不动 Observatory（无 FluentUI 依赖，不受影响）；
 - 不改安装/发布规则。

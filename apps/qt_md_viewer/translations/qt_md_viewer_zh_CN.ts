@@ -1880,6 +1880,18 @@ memory hits %5 · disk hits %6</source>
         <translation>Mermaid 引擎</translation>
     </message>
     <message>
+        <source>SVG Rasterizer</source>
+        <translation>SVG 光栅化</translation>
+    </message>
+    <message>
+        <source>resvg (default)</source>
+        <translation>resvg（默认）</translation>
+    </message>
+    <message>
+        <source>QtSvg</source>
+        <translation>QtSvg</translation>
+    </message>
+    <message>
         <location filename="../settings_panel.cpp" line="334"/>
         <source>Auto (merman first)</source>
         <translation>自动（merman 优先）</translation>

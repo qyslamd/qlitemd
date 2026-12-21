@@ -72,13 +72,6 @@ option(QLITEMD_BUILD_QT_MD_VIEWER
 if(DEFINED QLITEMD_BUILD_MD_VIEWER)
     set(QLITEMD_BUILD_QT_MD_VIEWER ${QLITEMD_BUILD_MD_VIEWER})
 endif()
-if(WIN32 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/apps/qt_md_observatory/CMakeLists.txt")
-    set(_qlitemd_observatory_default ${QLITEMD_IS_TOP_LEVEL})
-else()
-    set(_qlitemd_observatory_default OFF)
-endif()
-option(QLITEMD_BUILD_QT_MD_OBSERVATORY
-    "Build the qt_md_observatory application" ${_qlitemd_observatory_default})
 option(QLITEMD_INSTALL
     "Install qlitemd targets" ${QLITEMD_IS_TOP_LEVEL})
 option(QLITEMD_CORE_ONLY "Build only the Qt-free mdhtml core (no Qt)" OFF)
@@ -87,20 +80,10 @@ if(QLITEMD_CORE_ONLY)
         "Build the Qt markdown_view component" FORCE)
     set(QLITEMD_BUILD_QT_MD_VIEWER OFF CACHE BOOL
         "Build the qt_md_viewer application" FORCE)
-    set(QLITEMD_BUILD_QT_MD_OBSERVATORY OFF CACHE BOOL
-        "Build the qt_md_observatory application" FORCE)
 endif()
 if(NOT QLITEMD_BUILD_QT_WIDGET)
     set(QLITEMD_BUILD_QT_MD_VIEWER OFF CACHE BOOL
         "Build the qt_md_viewer application" FORCE)
-    set(QLITEMD_BUILD_QT_MD_OBSERVATORY OFF CACHE BOOL
-        "Build the qt_md_observatory application" FORCE)
-endif()
-
-set(QLITEMD_SVG_BACKEND "resvg" CACHE STRING "SVG rasterizer: resvg or qtsvg")
-set_property(CACHE QLITEMD_SVG_BACKEND PROPERTY STRINGS resvg qtsvg)
-if(NOT QLITEMD_SVG_BACKEND MATCHES "^(resvg|qtsvg)$")
-    message(FATAL_ERROR "QLITEMD_SVG_BACKEND must be resvg or qtsvg")
 endif()
 
 # 原生库目录按「平台-架构」组织：win-x64 / win-x86 / linux-x64 / linux-arm64
@@ -142,89 +125,72 @@ endfunction()
 qlitemd_native_available(_qlitemd_has_resvg "${_qlitemd_resvg_dir}" resvg)
 qlitemd_native_available(_qlitemd_has_merman "${_qlitemd_merman_dir}" merman_ffi)
 qlitemd_native_available(_qlitemd_has_ratex "${_qlitemd_ratex_dir}" ratex_ffi)
+foreach(_qlitemd_native_check resvg merman ratex)
+    if(NOT _qlitemd_has_${_qlitemd_native_check})
+        message(FATAL_ERROR
+            "缺少 ${QLITEMD_PLATFORM_DIR} 的 ${_qlitemd_native_check} 预编库："
+            "所有原生后端都必须编入，不支持在构建期裁剪")
+    endif()
+endforeach()
 
-# 请求了本平台缺产物的 SVG 后端时回退到 qtsvg，保证配置总能成功
-if(QLITEMD_SVG_BACKEND STREQUAL "resvg" AND NOT _qlitemd_has_resvg)
-    message(STATUS
-        "resvg binary missing for ${QLITEMD_PLATFORM_DIR}; using qtsvg")
-    set(QLITEMD_SVG_BACKEND qtsvg)
-endif()
-
-# Formula and Mermaid each compile every backend the platform can provide:
-# RaTeX/merman when their prebuilt libraries exist, plus QuickJS/MathJax and
-# mermaid.js. The renderer picks one per render at runtime.
-#
-# QuickJS is unconditionally part of the build.
-
-# 日志自报家门：CI 与本地排查不用反推缓存里到底配了哪个后端
-set(_qlitemd_formula_backends "quickjs")
-if(_qlitemd_has_ratex)
-    set(_qlitemd_formula_backends "ratex+quickjs")
-endif()
-set(_qlitemd_mermaid_backends "quickjs")
-if(_qlitemd_has_merman)
-    set(_qlitemd_mermaid_backends "merman+quickjs")
-endif()
+# Every backend is always part of the build: QuickJS (highlight.js,
+# MathJax, mermaid.js) plus the prebuilt Rust FFI libraries (RaTeX, merman,
+# resvg). The renderer picks formula/Mermaid backends per render at runtime;
+# SVG defaults to resvg and can be switched to QtSvg at runtime.
 message(STATUS
-    "qlitemd backends: SVG=${QLITEMD_SVG_BACKEND}, "
-    "Formula=${_qlitemd_formula_backends} (runtime switch), "
-    "Mermaid=${_qlitemd_mermaid_backends} (runtime switch), "
+    "qlitemd backends: SVG=resvg+qtsvg (runtime switch, default resvg), "
+    "Formula=ratex+quickjs (runtime switch), "
+    "Mermaid=merman+quickjs (runtime switch), "
     "arch=${QLITEMD_ARCH}")
 
 # Prebuilt native backends. Keep them as imported targets so the rest of the
 # build never needs Rust; upgrade instructions live in their VERSION.md files.
 # 平台有产物的原生库都导入并拷贝，运行时再选择是否使用。
 set(_qlitemd_runtime_libs "")
-if(QLITEMD_SVG_BACKEND STREQUAL "resvg")
-    qlitemd_native_lib_name(_resvg_file resvg)
-    add_library(qlitemd_resvg SHARED IMPORTED)
+qlitemd_native_lib_name(_resvg_file resvg)
+add_library(qlitemd_resvg SHARED IMPORTED)
+set_target_properties(qlitemd_resvg PROPERTIES
+    IMPORTED_LOCATION
+        "${_qlitemd_resvg_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_resvg_file}"
+    INTERFACE_INCLUDE_DIRECTORIES "${_qlitemd_resvg_dir}/include")
+if(WIN32)
     set_target_properties(qlitemd_resvg PROPERTIES
-        IMPORTED_LOCATION
-            "${_qlitemd_resvg_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_resvg_file}"
-        INTERFACE_INCLUDE_DIRECTORIES "${_qlitemd_resvg_dir}/include")
-    if(WIN32)
-        set_target_properties(qlitemd_resvg PROPERTIES
-            IMPORTED_IMPLIB
-                "${_qlitemd_resvg_dir}/bin/${QLITEMD_PLATFORM_DIR}/resvg.dll.lib")
-    endif()
-    add_library(qlitemd::resvg ALIAS qlitemd_resvg)
-    list(APPEND _qlitemd_runtime_libs
-        "${_qlitemd_resvg_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_resvg_file}")
+        IMPORTED_IMPLIB
+            "${_qlitemd_resvg_dir}/bin/${QLITEMD_PLATFORM_DIR}/resvg.dll.lib")
 endif()
+add_library(qlitemd::resvg ALIAS qlitemd_resvg)
+list(APPEND _qlitemd_runtime_libs
+    "${_qlitemd_resvg_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_resvg_file}")
 
-if(_qlitemd_has_merman)
-    qlitemd_native_lib_name(_merman_file merman_ffi)
-    add_library(qlitemd_merman SHARED IMPORTED)
+qlitemd_native_lib_name(_merman_file merman_ffi)
+add_library(qlitemd_merman SHARED IMPORTED)
+set_target_properties(qlitemd_merman PROPERTIES
+    IMPORTED_LOCATION
+        "${_qlitemd_merman_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_merman_file}"
+    INTERFACE_INCLUDE_DIRECTORIES "${_qlitemd_merman_dir}/include")
+if(WIN32)
     set_target_properties(qlitemd_merman PROPERTIES
-        IMPORTED_LOCATION
-            "${_qlitemd_merman_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_merman_file}"
-        INTERFACE_INCLUDE_DIRECTORIES "${_qlitemd_merman_dir}/include")
-    if(WIN32)
-        set_target_properties(qlitemd_merman PROPERTIES
-            IMPORTED_IMPLIB
-                "${_qlitemd_merman_dir}/bin/${QLITEMD_PLATFORM_DIR}/merman_ffi.dll.lib")
-    endif()
-    add_library(qlitemd::merman ALIAS qlitemd_merman)
-    list(APPEND _qlitemd_runtime_libs
-        "${_qlitemd_merman_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_merman_file}")
+        IMPORTED_IMPLIB
+            "${_qlitemd_merman_dir}/bin/${QLITEMD_PLATFORM_DIR}/merman_ffi.dll.lib")
 endif()
+add_library(qlitemd::merman ALIAS qlitemd_merman)
+list(APPEND _qlitemd_runtime_libs
+    "${_qlitemd_merman_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_merman_file}")
 
-if(_qlitemd_has_ratex)
-    qlitemd_native_lib_name(_ratex_file ratex_ffi)
-    add_library(qlitemd_ratex SHARED IMPORTED)
+qlitemd_native_lib_name(_ratex_file ratex_ffi)
+add_library(qlitemd_ratex SHARED IMPORTED)
+set_target_properties(qlitemd_ratex PROPERTIES
+    IMPORTED_LOCATION
+        "${_qlitemd_ratex_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_ratex_file}"
+    INTERFACE_INCLUDE_DIRECTORIES "${_qlitemd_ratex_dir}/include")
+if(WIN32)
     set_target_properties(qlitemd_ratex PROPERTIES
-        IMPORTED_LOCATION
-            "${_qlitemd_ratex_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_ratex_file}"
-        INTERFACE_INCLUDE_DIRECTORIES "${_qlitemd_ratex_dir}/include")
-    if(WIN32)
-        set_target_properties(qlitemd_ratex PROPERTIES
-            IMPORTED_IMPLIB
-                "${_qlitemd_ratex_dir}/bin/${QLITEMD_PLATFORM_DIR}/ratex_ffi.dll.lib")
-    endif()
-    add_library(qlitemd::ratex ALIAS qlitemd_ratex)
-    list(APPEND _qlitemd_runtime_libs
-        "${_qlitemd_ratex_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_ratex_file}")
+        IMPORTED_IMPLIB
+            "${_qlitemd_ratex_dir}/bin/${QLITEMD_PLATFORM_DIR}/ratex_ffi.dll.lib")
 endif()
+add_library(qlitemd::ratex ALIAS qlitemd_ratex)
+list(APPEND _qlitemd_runtime_libs
+    "${_qlitemd_ratex_dir}/bin/${QLITEMD_PLATFORM_DIR}/${_ratex_file}")
 
 # Tests and examples use different runtime directories; stage the selected
 # native libraries next to each so ctest and qt_md_viewer start without a
@@ -308,7 +274,7 @@ qlitemd_skip_subdir_install(3rdparty/quickjs-ng)
 add_subdirectory(src/mdhtml)
 
 # ------------------------------------------------------ viewer UI deps
-if(QLITEMD_BUILD_QT_MD_VIEWER OR QLITEMD_BUILD_QT_MD_OBSERVATORY)
+if(QLITEMD_BUILD_QT_MD_VIEWER)
 set(QWINDOWKIT_BUILD_STATIC ON CACHE BOOL "" FORCE)
 set(QWINDOWKIT_BUILD_WIDGETS ON CACHE BOOL "" FORCE)
 set(QWINDOWKIT_BUILD_QUICK OFF CACHE BOOL "" FORCE)
@@ -437,23 +403,11 @@ if(_qlitemd_runtime_libs)
     endif()
 endif()
 if(WIN32)
-    set(_qlitemd_native_import_libs "")
-    if(QLITEMD_SVG_BACKEND STREQUAL "resvg")
-        list(APPEND _qlitemd_native_import_libs
-            "${_qlitemd_resvg_dir}/bin/${QLITEMD_PLATFORM_DIR}/resvg.dll.lib")
-    endif()
-    if(_qlitemd_has_merman)
-        list(APPEND _qlitemd_native_import_libs
-            "${_qlitemd_merman_dir}/bin/${QLITEMD_PLATFORM_DIR}/merman_ffi.dll.lib")
-    endif()
-    if(_qlitemd_has_ratex)
-        list(APPEND _qlitemd_native_import_libs
-            "${_qlitemd_ratex_dir}/bin/${QLITEMD_PLATFORM_DIR}/ratex_ffi.dll.lib")
-    endif()
-    if(_qlitemd_native_import_libs)
-        install(FILES ${_qlitemd_native_import_libs}
-            DESTINATION lib COMPONENT Development)
-    endif()
+    install(FILES
+        "${_qlitemd_resvg_dir}/bin/${QLITEMD_PLATFORM_DIR}/resvg.dll.lib"
+        "${_qlitemd_merman_dir}/bin/${QLITEMD_PLATFORM_DIR}/merman_ffi.dll.lib"
+        "${_qlitemd_ratex_dir}/bin/${QLITEMD_PLATFORM_DIR}/ratex_ffi.dll.lib"
+        DESTINATION lib COMPONENT Development)
 endif()
 install(FILES resources/licenses/mathjax/LICENSE
     DESTINATION licenses/mathjax COMPONENT Licenses)
@@ -481,11 +435,6 @@ if(QLITEMD_BUILD_TESTS)
         add_subdirectory(tests/qt_md_viewer)
         qlitemd_skip_subdir_install(tests/qt_md_viewer)
     endif()
-    if(QLITEMD_BUILD_QT_WIDGET
-       AND EXISTS "${PROJECT_SOURCE_DIR}/tests/qt_md_observatory/CMakeLists.txt")
-        add_subdirectory(tests/qt_md_observatory)
-        qlitemd_skip_subdir_install(tests/qt_md_observatory)
-    endif()
 endif()
 
 # ------------------------------------------------------------- viewer
@@ -494,7 +443,4 @@ if(QLITEMD_BUILD_QT_MD_VIEWER)
     if(QLITEMD_BUILD_SHELL_DEMOS)
         add_subdirectory(demo/shell)
     endif()
-endif()
-if(QLITEMD_BUILD_QT_MD_OBSERVATORY)
-    add_subdirectory(apps/qt_md_observatory)
 endif()

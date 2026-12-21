@@ -161,6 +161,9 @@ class MarkdownView : public QWidget {
   // 公式引擎的运行时选择；切换后同样立即重渲染并保留滚动。
   void SetFormulaBackend(MarkdownFormulaBackend backend);
   MarkdownFormulaBackend formula_backend() const { return formula_backend_; }
+  // SVG 光栅化后端；默认 resvg，可运行时切换到 QtSvg。切换后重渲染。
+  void SetSvgBackend(MarkdownSvgBackend backend);
+  MarkdownSvgBackend svg_backend() const { return svg_backend_; }
   // GitHub admonitions vs MPE callouts. MPE is the default: inline text after
   // the marker is the callout title, matching Markdown Preview Enhanced.
   void SetAdmonitionMode(MarkdownAdmonitionMode mode);
@@ -351,6 +354,7 @@ class MarkdownView : public QWidget {
   MarkdownAdmonitionMode admonition_mode_ = MarkdownAdmonitionMode::kMpe;
   MarkdownMermaidBackend mermaid_backend_ = MarkdownMermaidBackend::kAuto;
   MarkdownFormulaBackend formula_backend_ = MarkdownFormulaBackend::kAuto;
+  MarkdownSvgBackend svg_backend_ = MarkdownSvgBackend::kResvg;
   MarkdownTheme theme_ = MarkdownTheme::Light;
   // 宿主按主题注入的 CSS；空 = 走 MD_MARKDOWN_CSS/内置资源
   std::array<QString, kMarkdownThemeCount> theme_style_sheets_{};

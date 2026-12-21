@@ -230,9 +230,7 @@ cmake -S "%ROOT%." -B "%BUILD_DIR%" -G Ninja ^
     "-DCMAKE_PREFIX_PATH=%QT_DIR%" ^
     -DQLITEMD_QT_MAJOR=%QT_MAJOR% ^
     -DQLITEMD_BUILD_TESTS=%TESTS_VALUE% ^
-    -DQLITEMD_BUILD_QT_MD_VIEWER=ON ^
-    -DQLITEMD_BUILD_QT_MD_OBSERVATORY=ON ^
-    -DQLITEMD_SVG_BACKEND=resvg
+    -DQLITEMD_BUILD_QT_MD_VIEWER=ON
 if errorlevel 1 (
     echo [ERROR] CMake configure failed.
     exit /b 4

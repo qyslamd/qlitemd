@@ -95,6 +95,32 @@ TEST(SvgRasterizerTest, PtUnitsFillTargetWithoutClipping) {
   EXPECT_TRUE(right_ink) << "pt 单位的 SVG 右侧被裁掉了";
 }
 
+TEST(SvgRasterizerTest, QtSvgBackendCanBeSelectedAtRuntime) {
+  const QByteArray svg =
+      "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"10\">"
+      "<rect width=\"20\" height=\"10\" fill=\"#000000\"/></svg>";
+  QImage default_image;
+  QString error;
+  ASSERT_TRUE(
+      RasterizeSvg(svg, QSizeF(20, 10), 1.0, QString(), &default_image, &error))
+      << error.toStdString();
+  EXPECT_EQ(default_image.size(), QSize(20, 10));
+
+  QImage qtsvg_image;
+  error.clear();
+  ASSERT_TRUE(RasterizeSvg(svg, QSizeF(20, 10), 1.0, QString(), &qtsvg_image,
+                           &error, MarkdownSvgBackend::kQtSvg))
+      << error.toStdString();
+  EXPECT_EQ(qtsvg_image.size(), QSize(20, 10));
+
+  QSizeF size;
+  error.clear();
+  ASSERT_TRUE(SvgIntrinsicSize(svg, QString(), &size, &error,
+                               MarkdownSvgBackend::kQtSvg))
+      << error.toStdString();
+  EXPECT_EQ(size, QSizeF(20, 10));
+}
+
 TEST(FormulaRendererTest, RendersInlineFormulaToImage) {
   FormulaEngineState engine;
   const RenderedImage image =

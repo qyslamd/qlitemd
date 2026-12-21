@@ -25,13 +25,12 @@ python3 -m pip install --no-cache-dir --disable-pip-version-check \
 cmake --version
 qmake --version || true
 
-# linux-arm64 native backends are built by rust-ffi-arm64.yml; SVG is
-# forced to QtSvg here to keep the portable fallback covered on Focal.
+# All native backends (including linux-arm64) are compiled in; this job only
+# verifies the oldest Qt 5.12.8 kit under emulated Focal.
 cmake -S . -B build -G Ninja \
   -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DQLITEMD_QT_MAJOR=5 \
-  -DQLITEMD_BUILD_MD_VIEWER=OFF \
-  -DQLITEMD_SVG_BACKEND=qtsvg
+  -DQLITEMD_BUILD_MD_VIEWER=OFF
 
 cmake --build build --parallel 2
 QT_QPA_PLATFORM=offscreen ctest --test-dir build \

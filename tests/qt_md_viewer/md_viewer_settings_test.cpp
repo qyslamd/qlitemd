@@ -62,6 +62,7 @@ TEST(MdViewerSettingsTest, ResetPreferencesPreservesUserData) {
   settings.Load();
   settings.dark_theme = true;
   settings.window_material = WindowMaterial::kNone;
+  settings.svg_backend = MarkdownSvgBackend::kQtSvg;
   settings.reading_font_size = 22;
   settings.code_line_numbers = true;
   settings.persistent_cache = false;
@@ -78,6 +79,7 @@ TEST(MdViewerSettingsTest, ResetPreferencesPreservesUserData) {
 
   EXPECT_FALSE(settings.dark_theme);
   EXPECT_EQ(settings.window_material, WindowMaterial::kAuto);
+  EXPECT_EQ(settings.svg_backend, MarkdownSvgBackend::kResvg);
   EXPECT_EQ(settings.reading_font_size, 0);
   EXPECT_FALSE(settings.code_line_numbers);
   EXPECT_TRUE(settings.persistent_cache);
@@ -89,6 +91,25 @@ TEST(MdViewerSettingsTest, ResetPreferencesPreservesUserData) {
   EXPECT_EQ(settings.last_file, QStringLiteral("D:/docs/a.md"));
   EXPECT_EQ(settings.open_tabs_json, QByteArrayLiteral("tabs"));
   EXPECT_EQ(settings.sidebar_width, 333);
+}
+
+TEST(MdViewerSettingsTest, SvgBackendRoundTrips) {
+  AppGuard();
+  ResetConfigFile();
+  MdViewerSettings settings;
+  settings.Load();
+  settings.svg_backend = MarkdownSvgBackend::kQtSvg;
+  settings.Save();
+
+  MdViewerSettings reloaded;
+  reloaded.Load();
+  EXPECT_EQ(reloaded.svg_backend, MarkdownSvgBackend::kQtSvg);
+
+  // 缺省配置的默认后端必须是 resvg（QtSvg 对当前 SVG 支持不完整）
+  ResetConfigFile();
+  MdViewerSettings defaults;
+  defaults.Load();
+  EXPECT_EQ(defaults.svg_backend, MarkdownSvgBackend::kResvg);
 }
 
 TEST(MdViewerSettingsTest, FreshConfigHasOpenWorkspace) {

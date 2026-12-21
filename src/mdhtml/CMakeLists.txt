@@ -76,21 +76,19 @@ target_link_libraries(${MDHTML_TARGET}
     Threads::Threads
 )
 
-# Formula compiles both backends: RaTeX when the platform provides the
-# prebuilt library, plus MathJax in QuickJS everywhere.
-if(TARGET qlitemd::ratex)
-    target_link_libraries(${MDHTML_TARGET} PRIVATE qlitemd::ratex)
-    target_compile_definitions(${MDHTML_TARGET} PUBLIC
-        QLITEMD_MDHTML_FORMULA_RATEX=1)
-endif()
-if(TARGET qlitemd::merman)
-    target_link_libraries(${MDHTML_TARGET} PRIVATE qlitemd::merman)
-    target_compile_definitions(${MDHTML_TARGET} PUBLIC
-        QLITEMD_MDHTML_MERMAID_MERMAN=1)
-endif()
-target_link_libraries(${MDHTML_TARGET} PRIVATE qjs)
+# Every backend is always compiled in: RaTeX + MathJax/QuickJS for formulas,
+# merman + mermaid.js/QuickJS for Mermaid. Runtime options choose per render.
+target_link_libraries(${MDHTML_TARGET}
+    PRIVATE
+    qlitemd::ratex
+    qlitemd::merman
+    qjs
+)
 target_compile_definitions(${MDHTML_TARGET} PUBLIC
-    QLITEMD_MDHTML_QUICKJS=1)
+    QLITEMD_MDHTML_FORMULA_RATEX=1
+    QLITEMD_MDHTML_MERMAID_MERMAN=1
+    QLITEMD_MDHTML_QUICKJS=1
+)
 if(TARGET qlitemd_runtime_dlls)
     add_dependencies(${MDHTML_TARGET} qlitemd_runtime_dlls)
 endif()

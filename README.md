@@ -16,7 +16,7 @@ Chromium or Node.js at runtime.
 [![Qt](https://img.shields.io/badge/Qt-5.14%2B-green.svg)](#requirements)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-blue.svg)](#requirements)
 
-[中文](README.zh-CN.md) · [Application](apps/qt_md_viewer) · [Observatory](apps/qt_md_observatory) · [Docs](docs/)
+[中文](README.zh-CN.md) · [Application](apps/qt_md_viewer) · [Docs](docs/)
 
 ![qlitemd qt_md_viewer screenshot](docs/images/screenshot.png)
 
@@ -166,11 +166,10 @@ Key design choices:
 - **Dependency inversion.** The public API knows nothing about QuickJS,
   merman or resvg. Highlighting, formula and Mermaid work are passed in as
   plain callbacks, so tests can use fakes and hosts can swap engines.
-- **Native engines, QuickJS fallback.** Formulas and Mermaid render with
-  native RaTeX/merman where available and fall back to MathJax/mermaid.js
-  per item, so QuickJS is always part of the build.
-  `QLITEMD_SVG_BACKEND=resvg` stays the default rasterizer choice for the
-  example.
+- **Every backend is compiled in.** Formulas and Mermaid render with
+  native RaTeX/merman and fall back to MathJax/mermaid.js per item; QuickJS
+  is always part of the build. SVG rasterization compiles both resvg and
+  QtSvg, with resvg as the default runtime choice.
 - **Bytecode for the JS paths.** MathJax and mermaid.js are precompiled by
   `qjsc`; see the
   [evaluation](docs/eval/Markdown渲染qjsc预编译评估.md).
@@ -251,20 +250,20 @@ Build options:
 - `QLITEMD_BUILD_TESTS` — build the test suite (default `ON` at top level)
 - `QLITEMD_INSTALL` — generate install rules (default `ON` at top level,
   `OFF` when embedded with `add_subdirectory`)
-- `QLITEMD_SVG_BACKEND` — `resvg` or `qtsvg` (falls back to `qtsvg` when
-  no `resvg` binary exists for the platform)
 
-Formulas and Mermaid have no build-time backend switch: RaTeX/merman (when
-their prebuilt libraries exist for the platform) and
-MathJax/QuickJS/mermaid.js all compile in. The renderer picks `auto`, `native`
-or `quickjs` at run time through `MdRenderOptions::formula_backend` and
-`mermaid_backend` (C ABI: the same fields); `auto` tries the native backend
-first and retries a failed formula or diagram with QuickJS.
+There is no build-time backend switch: QuickJS (highlight.js, MathJax,
+mermaid.js), RaTeX, merman, resvg and QtSvg all compile in. Formulas and
+Mermaid pick `auto`, `native` or `quickjs` at run time through
+`MdRenderOptions::formula_backend` and `mermaid_backend` (C ABI: the same
+fields); `auto` tries the native backend first and retries a failed formula
+or diagram with QuickJS. SVG rasterization defaults to resvg and can be
+switched to QtSvg at run time via `MarkdownView::SetSvgBackend()` (persisted
+in qt_md_viewer's settings).
 
 The native backends are distributed as prebuilt DLLs under
 `3rdparty/resvg/`, `3rdparty/merman/` and `3rdparty/ratex/`; a normal build
-does not require Rust. Platforms without a native library fall back to the
-QuickJS/QtSvg paths.
+does not require Rust. All supported platforms ship all three libraries;
+configure fails with a clear error if one is missing.
 
 ## Test
 
