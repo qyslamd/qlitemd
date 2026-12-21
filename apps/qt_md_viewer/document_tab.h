@@ -18,7 +18,7 @@ class ReaderPage;
 struct DocumentTab {
   ~DocumentTab();
 
-  QString path;                  // 空 = 欢迎页
+  QString path;                    // 空 = 欢迎页
   QtMarkdownView* view = nullptr;  // 非拥有；由 page 或 pages_ 持有
   std::unique_ptr<ReaderPage> page;
   NavigationHistory history;
