@@ -112,9 +112,6 @@ cmake -S . -B build-qt6 -G Ninja \
 cmake --build build-qt6
 ```
 
-也可以使用 `CMakePresets.json` 的 `qt5`、`qt6` 预设，并把 `QTDIR` 指向
-目标 Qt Kit。
-
 Linux/WSL（本地验证口径：Qt 5.12.8 x64；CI 为 Ubuntu 24.04 + Qt 6.8.3）：
 
 ```bash
