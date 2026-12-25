@@ -308,7 +308,7 @@ cmake -S . -B build-core -G Ninja \
 
 Install components:
 
-- `Runtime` — `qt_md_viewer`, FluentUI/ExWidgets DLLs and the deployed Qt runtime
+- `Runtime` — `qt_md_viewer`, `qlitemd_mdhtml_c` and native backend DLLs, FluentUI/ExWidgets DLLs and the deployed Qt runtime
 - `Development` — core static/shared libraries, selected native backend DLLs, public core headers and `qlitemdConfig.cmake`
 - `Licenses` — project and third-party license texts
 

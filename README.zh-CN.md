@@ -265,7 +265,7 @@ cmake -S . -B build-core -G Ninja \
 
 安装组件：
 
-- `Runtime`：`qt_md_viewer`、FluentUI/ExWidgets DLL 和部署的 Qt 运行时
+- `Runtime`：`qt_md_viewer`、`qlitemd_mdhtml_c` 与原生后端动态库、FluentUI/ExWidgets DLL 和部署的 Qt 运行时
 - `Development`：核心静态/共享库、选中的原生后端 DLL、公开核心头文件和 `qlitemdConfig.cmake`
 - `Licenses`：项目和第三方许可证文本
 

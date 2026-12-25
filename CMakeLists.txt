@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.19)
 
-project(qlitemd VERSION 0.9.2 LANGUAGES C CXX)
+project(qlitemd VERSION 0.9.3 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -396,6 +396,11 @@ install(TARGETS qlitemd_mdhtml_c
     RUNTIME DESTINATION bin COMPONENT Development
     LIBRARY DESTINATION lib COMPONENT Development
     ARCHIVE DESTINATION lib COMPONENT Development)
+# qt_md_viewer loads the shared C ABI library at runtime, so the viewer's
+# Runtime component must ship it as well.
+install(TARGETS qlitemd_mdhtml_c
+    RUNTIME DESTINATION bin COMPONENT Runtime
+    LIBRARY DESTINATION lib COMPONENT Runtime)
 
 # Only the stable C ABI header ships in the SDK. C++ core headers stay in the
 # repository for internal use.

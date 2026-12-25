@@ -65,6 +65,25 @@ jobs:
           cmake --install build --prefix stage --component Runtime
           cmake --install build --prefix stage --component Licenses
 
+      - name: Verify staged runtime
+        shell: pwsh
+        run: |
+          # qt_md_viewer links qlitemd_mdhtml_c dynamically; fail before
+          # packaging if any runtime dependency is missing from the stage.
+          $required = @(
+            'bin\qt_md_viewer.exe',
+            'bin\qlitemd_mdhtml_c.dll',
+            'bin\ratex_ffi.dll',
+            'bin\merman_ffi.dll',
+            'bin\resvg.dll'
+          )
+          foreach ($rel in $required) {
+            $path = Join-Path $env:GITHUB_WORKSPACE "stage\$rel"
+            if (-not (Test-Path $path)) {
+              throw "Missing staged runtime file: $rel"
+            }
+          }
+
       - name: Build installer
         shell: pwsh
         run: |

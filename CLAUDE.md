@@ -147,8 +147,9 @@ cmake --build build
 cmake --install build
 ```
 
-安装分为 `Runtime`、`Development`、`Licenses` 三个组件。`Runtime` 只含
-`qt_md_viewer`、FluentUI/ExWidgets DLL 和 Qt 运行时；`Development` 含核心
+安装分为 `Runtime`、`Development`、`Licenses` 三个组件。`Runtime` 含
+`qt_md_viewer`、`qlitemd_mdhtml_c` 动态库、FluentUI/ExWidgets DLL、原生
+后端库和 Qt 运行时；`Development` 含核心
 静态库、共享 C ABI 库（DLL/SO 与导入库）、选中的原生后端 DLL、公开核心
 头文件和 `qlitemdConfig.cmake`（目标 `qlitemd::mdhtml` 与
 `qlitemd::mdhtml_c`）；`Licenses` 含项目与第三方许可证。Qt 控件

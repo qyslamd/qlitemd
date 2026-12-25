@@ -6,6 +6,19 @@ Release for details.
 
 ## Unreleased
 
+## 0.9.3 - 2026-12-25
+
+### Fixed
+
+- The Windows installer now ships `qlitemd_mdhtml_c.dll`. Since 0.9.2
+  `qt_md_viewer` loads the shared C ABI library at runtime, but the
+  `Runtime` install component did not include it, so the 0.9.2 installer
+  failed to start on a clean install. Users who installed 0.9.2 should
+  upgrade to 0.9.3.
+- The release workflow now verifies that the staged runtime contains
+  `qt_md_viewer.exe`, `qlitemd_mdhtml_c.dll`, `ratex_ffi.dll`,
+  `merman_ffi.dll` and `resvg.dll` before building the installer.
+
 ## 0.9.2 - 2026-12-21
 
 ### Added
